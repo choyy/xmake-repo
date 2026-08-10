@@ -125,7 +125,7 @@ package("opencv")
 
         if not package:is_precompiled() then
             package:add("deps", "cmake", "python 3.x", {kind = "binary"})
-            package:add("deps", "gflags", "glog")
+            package:add("deps", "gflags", "glog", {optional = true})
         end
         if package:config("blas") then
             package:add("deps", package:config("blas"))
@@ -192,6 +192,9 @@ package("opencv")
 
     on_install("android", "linux", "macosx", "windows", "mingw@windows,msys", function (package)
         io.replace("cmake/OpenCVUtils.cmake", "if(PKG_CONFIG_FOUND OR PkgConfig_FOUND)", "if(NOT WIN32 AND (PKG_CONFIG_FOUND OR PkgConfig_FOUND))", {plain = true})
+        if package:version():ge("5.0") then
+            io.replace("3rdparty/mlas/CMakeLists.txt", "include(CheckLanguage)", "if(WIN32)\n return()\n endif()\n include(CheckLanguage)", {plain = true})
+        end
         local configs = {
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=",
             "-DBUILD_PERF_TESTS=OFF",

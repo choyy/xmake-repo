@@ -150,7 +150,7 @@ package("ffmpeg")
             if not package:is_plat("windows", "mingw") then
                 configs.mingw64_gcc = true
             end
-            package:add("deps", "msys2", {configs = configs})
+            package:add("deps", "msys2", {configs = configs, private = true})
         end
 
         if not package:is_cross() then
