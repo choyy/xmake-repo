@@ -1,6 +1,7 @@
 name: Test opencv5
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - opencv5-ci-test
