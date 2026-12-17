@@ -24,13 +24,20 @@ package("opencv")
 
     add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "ae813a23da8094eb52606e6763d3b086d2bf7580a5352683fdba4f5afa0cb619")
     add_patches(">=4.13",       "patches/4.13.0/use-xrepo-flatbuffers.patch", "1fa4d7d0a565d07e73f767f6106dfc5fc521142732be3ed5ec98b181d0b5fad1")
-    add_patches(">=4.11",       "patches/4.11.0/use-xmake-pkgconfig.patch",   "7668b89d51a3c0bf2cc90e4549eaa27a04321eece806fa912e532fb213dc36be")
     add_patches(">=4.11",       "patches/4.11.0/fix-webp-link-deps.patch",    "564f1f04c1a3981fd8aa8b6ca97ed9eb7dad5a7c660d938bf877b9989a345912")
-    add_patches(">=4.11 <5",    "patches/4.11.0/fix-avif-link-deps.patch",    "3d21d350a27c8c40cd82e26721a9aacacab1feda212401de949910983954a8d6")
-    add_patches(">=4.11 <4.13", "patches/4.11.0/use-xrepo-flatbuffers.patch", "d7584c0c14e6dcd4a32d551dcac839420ec84621e062a73720c36cfd4ec3d16b")
+    add_patches(">=4.8",        "patches/4.8.0/use-xmake-pkgconfig.patch",    "7668b89d51a3c0bf2cc90e4549eaa27a04321eece806fa912e532fb213dc36be")
+    add_patches(">=4.8 <5",     "patches/4.8.0/fix-avif-link-deps.patch",     "3d21d350a27c8c40cd82e26721a9aacacab1feda212401de949910983954a8d6")
+    add_patches(">=4.8 <4.13",  "patches/4.8.0/use-xrepo-flatbuffers.patch",  "d7584c0c14e6dcd4a32d551dcac839420ec84621e062a73720c36cfd4ec3d16b")
+    add_patches(">=4.5.3 <4.8", "patches/4.5.3/use-xmake-pkgconfig.patch",    "99d5a4750334c1835e8b295afb03f47674dda23a14c78f06045ace6f9426207f")
     add_patches("<5",           "patches/3.4.9/use-xrepo-quirc.patch",        "18e7f0834f527ef5f0d24bbfaa9a3e843e9de5c2cb911735cf130fc28c0fcf5e")
+    add_patches("<4.11",        "patches/3.4.9/fix-webp-link-deps.patch",     "7a4dac486f2e7f0484884e22eaa119ccf5d53b481e7768a8a1f0d940036a2fc8")
+    add_patches("<4.9",         "patches/3.4.9/use-xrepo-protobuf.patch",     "4c2f12709a2debe139920c33e8bbad404a1b1657e75738bd572d1f2179632c5a")
+    add_patches("<4.5.3",       "patches/3.4.9/use-xmake-pkgconfig.patch",    "93f723e7caf20b9f8a50e35c779f656d10a679d0fb9d3be07bc665a650cddc3a")
     add_patches(">=4.12 <4.13", "https://github.com/opencv/opencv/pull/27691.patch", "4811cf490195a7b2952e075c4d713593326bc54fcfa42a33e19d7ed025bb5b6f")
     add_patches(">=4.11 <4.12", "https://github.com/opencv/opencv/pull/27192.patch", "c9ac48cbcde10146af6fd9ca22d05091d5a3a35943a723bdcf4d30d51bfbf4a4")
+    add_patches("<4.5.4",       "https://github.com/opencv/opencv/pull/20609.patch", "878e4b39e4eea7d602ce9a1fb19cf9e07183640fc62f13c53f1d76fdd8aec40a")
+    add_patches("<4.5.4",       "https://github.com/opencv/opencv/pull/20386.patch", "aa65233f0c4ef7522dc743deb387443729489603dcf23dc08186ed3f38c0d340")
+    add_patches(">=4.2 <4.3",   "https://github.com/opencv/opencv/pull/16487.patch", "a4644b5f0230979236849ba4d91e48a156dc38c2f71bc7032caedf21205cf7a4")
 
     add_resources("5.1.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/5.1.0.tar.gz",  "6aee68285f0e7b7bf77d3656bc6568820c6f15704860fc0922def357d40ebeff")
     add_resources("4.14.0", "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.14.0.tar.gz", "4f17abd1bc7f88e19c3380c8de7cbf2d863aced5b5ee8d8934cc7902b67d42c9")
@@ -47,10 +54,11 @@ package("opencv")
     add_resources("4.5.2",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.5.2.tar.gz",  "9f52fd3114ac464cb4c9a2a6a485c729a223afb57b9c24848484e55cef0b5c2a")
     add_resources("4.5.1",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.5.1.tar.gz",  "12c3b1ddd0b8c1a7da5b743590a288df0934e5cef243e036ca290c2e45e425f5")
     add_resources("4.2.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.2.0.tar.gz",  "8a6b5661611d89baa59a26eb7ccf4abb3e55d73f99bb52d8f7c32265c8a43020")
+    add_resources("4.2.0",  "rgbd_gl_patch",  "https://github.com/opencv/opencv_contrib/pull/2679.patch",       "6a3e44423436e91477230de684a3b6bf2ca2cb0b1aafa7137dafd3dabbc18343")
     add_resources("3.4.9",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/3.4.9.tar.gz",  "dc7d95be6aaccd72490243efcec31e2c7d3f21125f88286186862cf9edb14a57")
 
-    add_configs("bundled", {description = "Build 3rd-party libraries with OpenCV.", default = false, type = "boolean"})
-    add_configs("blas", {description = "Set BLAS vendor.", values = {"mkl", "openblas"}})
+    add_configs("bundled",          {description = "Build 3rd-party libraries with OpenCV.", default = false, type = "boolean"})
+    add_configs("blas",             {description = "Set BLAS vendor.", values = {"mkl", "openblas"}})
     add_configs("dynamic_parallel", {description = "Dynamically load parallel runtime (TBB etc.).", default = false, type = "boolean"})
 
     local features = {"1394", "vtk", "eigen", "freetype", "ffmpeg", "gstreamer", "gtk", "hdf", "ipp", "halide", "vulkan", "jasper", "openjpeg", "jpeg", "webp", "openexr", "opengl", "png", "tbb", "openmp", "tiff", "itt", "protobuf", "quirc", "obsensor", "avif", "tesseract", "cuda"}
@@ -155,7 +163,7 @@ package("opencv")
         end
         if package:config("ffmpeg") then
             if not package:is_plat("windows") or not package:is_arch("i386", "x86", "arm64") then
-                package:add("deps", "ffmpeg")
+                package:add("deps", package:version():ge("4.6") and "ffmpeg" or "ffmpeg <5")
             end
         end
         if package:is_plat("linux") then
@@ -163,7 +171,7 @@ package("opencv")
                 package:add("deps", "gtk3", {optional = true})
             end
         end
-        if package:config("avif") and not package:is_cross() then
+        if package:config("avif") and package:version():ge("4.8") then
             package:add("deps", "libavif")
         end
         if package:config("freetype") then
@@ -172,7 +180,7 @@ package("opencv")
         if package:config("freetype") or (package:version():ge("5.0") and not package:config("bundled")) then
             package:add("deps", "harfbuzz")
         end
-        if package:config("hdf") and package:is_plat("windows", "linux", "macosx", "bsd") then
+        if package:config("hdf") and package:is_plat("windows", "linux", "macosx", "bsd", "mingw", "android") then
             package:add("deps", "hdf5")
         end
         if package:config("tesseract") then
@@ -182,12 +190,18 @@ package("opencv")
             package:add("deps", package:version():ge("4.13") and "eigen" or "eigen <5.0")
         end
         if not package:config("bundled") then
-            package:add("deps", "ade", "flatbuffers", "zlib")
-            if package:is_cross() then
-                package:add("deps", "flatbuffers~host", {host = true, private = true})
-                if package:config("protobuf") then
-                    package:add("deps", "protobuf-cpp~host", {host = true, private = true})
+            package:add("deps", "zlib")
+            if package:version():ge("4.2") then
+                package:add("deps", "ade")
+            end
+            if package:version():ge("4.8") then
+                package:add("deps", "flatbuffers")
+                if package:is_cross() then
+                    package:add("deps", "flatbuffers~host", {host = true, private = true})
                 end
+            end
+            if package:is_cross() and package:config("protobuf") then
+                package:add("deps", "protobuf-cpp~host", {host = true, private = true})
             end
             if package:config("quirc") and package:version():lt("5.0") then
                 package:add("deps", "quirc")
@@ -201,7 +215,7 @@ package("opencv")
                 {"openexr",  "openexr"},
                 {"jasper",   "jasper"},
                 {"tbb",      "tbb"},
-                {"protobuf", "protobuf-cpp"},
+                {"protobuf", package:version():ge("4.11") and "protobuf-cpp" or "protobuf-cpp <4"},
             }
             for _, dep in ipairs(deps) do
                 if package:config(dep[1]) then
@@ -240,7 +254,9 @@ package("opencv")
         if package:config("bundled") then
             table.insert(configs, "-DOPENCV_FORCE_3RDPARTY_BUILD=ON")
         else
-            os.vrunv("flatc", {"--cpp", "-o", "modules/dnn/misc/tflite", "modules/dnn/src/tflite/schema.fbs"})
+            if package:version():ge("4.8") then
+                os.vrunv("flatc", {"--cpp", "-o", "modules/dnn/misc/tflite", "modules/dnn/src/tflite/schema.fbs"})
+            end
             table.insert(configs, "-DBUILD_ZLIB=OFF")
             table.insert(configs, "-DBUILD_HARFBUZZ=OFF")
             for _, feature in ipairs({"jpeg", "png", "tiff", "webp", "openjpeg", "openexr", "jasper", "tbb"}) do
@@ -297,8 +313,11 @@ package("opencv")
         if resourcedir then
             import("lib.detect.find_path")
             local modulesdir = assert(find_path("modules", path.join(resourcedir, "*")), "modules not found!")
-            if package:config("hdf") and package:is_plat("windows", "mingw") then
-                import("devel.git").apply(path.join(package:scriptdir(), "patches", "4.11.0", "fix-hdf5-windows.patch"), {repodir = modulesdir})
+            if package:config("hdf") and package:is_plat("windows", "mingw", "android") then
+                import("devel.git").apply(path.join(package:scriptdir(), "patches", "3.4.9", "fix-hdf5-windows.patch"), {repodir = modulesdir})
+            end
+            if package:version():ge("4.2") and package:version():lt("4.3") then
+                import("devel.git").apply(package:resourcefile("rgbd_gl_patch"), {repodir = modulesdir})
             end
             table.insert(configs, "-DOPENCV_EXTRA_MODULES_PATH=" .. path.absolute(path.join(modulesdir, "modules")))
         end
@@ -311,7 +330,7 @@ package("opencv")
                     "#include <libavcodec/version.h>\n#include <libavformat/avformat.h>", {plain = true})
             end
             -- OpenCV downloads a prebuilt ffmpeg wrapper on Windows, prefer the xmake package
-            if package:version():ge("4.11") and package:is_plat("windows") and not package:is_arch("i386", "x86", "arm64") then
+            if package:is_plat("windows") and not package:is_arch("i386", "x86", "arm64") then
                 table.insert(configs, "-DOPENCV_FFMPEG_SKIP_DOWNLOAD=ON")
             end
             -- https://www.ffmpeg.org/platform.html#toc-Advanced-linking-configuration

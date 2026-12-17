@@ -5,7 +5,8 @@ index 2a1ae68..d0ba8e3 100644
 @@ -1,19 +1,14 @@
  set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR})
  
- if(WIN32)
+-if(WIN32)
++if(WIN32 OR ANDROID)
 -  # windows cmake internal lookups are broken for now
 -  # will lookup for headers and shared libs given HDF_DIR env
 -  find_path(HDF5_INCLUDE_DIRS hdf5.h HINTS "$ENV{HDF5_DIR}\\..\\include")
