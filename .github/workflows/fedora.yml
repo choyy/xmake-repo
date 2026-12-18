@@ -222,21 +222,10 @@ jobs:
           pacman -S --noconfirm --needed \
             git base-devel unzip p7zip \
             mingw-w64-i686-toolchain
-      - name: Pin i686 GCC + Fortran to 15.2.0-14
-        shell: msys2 {0}
-        run: |
-          set -euo pipefail
-          BASE="https://repo.msys2.org/mingw/mingw32"
-          pacman -U --noconfirm --nodeps \
-            "$BASE/mingw-w64-i686-gcc-15.2.0-14-any.pkg.tar.zst" \
-            "$BASE/mingw-w64-i686-gcc-libs-15.2.0-14-any.pkg.tar.zst" \
-            "$BASE/mingw-w64-i686-gcc-libgfortran-15.2.0-14-any.pkg.tar.zst" \
-            "$BASE/mingw-w64-i686-gcc-fortran-15.2.0-14-any.pkg.tar.zst"
       - name: Prepare
         shell: msys2 {0}
         run: |
           gcc --version
-          gfortran --version
           git clone https://github.com/xmake-io/xmake.git --recurse-submodules -b master
           cd xmake
           ./configure

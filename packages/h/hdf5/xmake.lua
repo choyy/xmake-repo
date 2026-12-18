@@ -23,6 +23,7 @@ package("hdf5")
     add_versions("github:1.14.6", "e4defbac30f50d64e1556374aa49e574417c9e72c6b1de7a4ff88c4b1bea6e9b")
 
     add_patches(">1.14.4 <2.0", "patch/cmake.patch", "f1a3f6be6d1bf53a49d47b726107261f8dacf028428f9d1552fc307c03670015")
+    add_patches("1.14.6", "patch/fix-wasm-fenv.patch", "55c9ed178585b6df566505303ef5e8c6730f4c4d4c756fc447cfa4645e98d807")
 
     add_configs("zlib", {description = "Enable Zlib Filters", default = false, type = "boolean"})
     add_configs("szip", {description = "Enable Szip Filters", default = false, type = "boolean"})

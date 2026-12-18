@@ -1,0 +1,75 @@
+name: HDF5 fix
+
+on:
+  push:
+    branches:
+      - opencv5-ci-hdf5-fix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hdf5-wasm:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [static, shared]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-wasm-fix'
+      - name: Prepare Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          actions-cache-folder: emsdk-cache-hdf5-fix-${{ matrix.kind }}
+      - name: Set up system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev gcc-14 g++-14
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 140
+          sudo update-alternatives --set gcc /usr/bin/gcc-14
+          sudo update-alternatives --set g++ /usr/bin/g++-14
+      - name: Tests
+        run: |
+          emcc -v
+          xmake l ./scripts/test.lua --shallow -vD -p wasm -k ${{ matrix.kind }} hdf5
+
+  hdf5-mingw-i686:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+      - name: Install build dependencies
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          pacman -S --noconfirm --needed \
+            git base-devel unzip p7zip \
+            mingw-w64-i686-toolchain
+      - name: Prepare
+        shell: msys2 {0}
+        run: |
+          gcc --version
+          git clone https://github.com/xmake-io/xmake.git --recurse-submodules -b master
+          cd xmake
+          ./configure
+          make -j4
+          make install PREFIX=/mingw32
+          xmake --version
+          cd ..
+          git reset --hard HEAD
+          git clean -fdx
+      - name: Tests
+        shell: msys2 {0}
+        run: xmake l ./scripts/test.lua --shallow -vD -p mingw -a i386 -k static hdf5
