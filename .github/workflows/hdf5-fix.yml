@@ -10,11 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  hdf5-wasm:
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [static, shared]
+  hdf5-wasm-shared:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +22,7 @@ jobs:
       - name: Prepare Emscripten
         uses: mymindstorm/setup-emsdk@v14
         with:
-          actions-cache-folder: emsdk-cache-hdf5-fix-${{ matrix.kind }}
+          actions-cache-folder: emsdk-cache-hdf5-fix-shared
       - name: Set up system dependencies
         run: |
           sudo apt-get update
@@ -38,38 +34,4 @@ jobs:
       - name: Tests
         run: |
           emcc -v
-          xmake l ./scripts/test.lua --shallow -vD -p wasm -k ${{ matrix.kind }} hdf5
-
-  hdf5-mingw-i686:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW32
-          update: true
-      - name: Install build dependencies
-        shell: msys2 {0}
-        run: |
-          set -euo pipefail
-          pacman -S --noconfirm --needed \
-            git base-devel unzip p7zip \
-            mingw-w64-i686-toolchain
-      - name: Prepare
-        shell: msys2 {0}
-        run: |
-          gcc --version
-          git clone https://github.com/xmake-io/xmake.git --recurse-submodules -b master
-          cd xmake
-          ./configure
-          make -j4
-          make install PREFIX=/mingw32
-          xmake --version
-          cd ..
-          git reset --hard HEAD
-          git clean -fdx
-      - name: Tests
-        shell: msys2 {0}
-        run: xmake l ./scripts/test.lua --shallow -vD -p mingw -a i386 -k static hdf5
+          xmake l ./scripts/test.lua --shallow -vD -p wasm -k shared hdf5

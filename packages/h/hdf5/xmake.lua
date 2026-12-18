@@ -81,6 +81,10 @@ package("hdf5")
         table.insert(configs, "-DHDF5_BUILD_CPP_LIB=" .. (package:config("cpplib") and "ON" or "OFF"))
         table.insert(configs, "-DHDF5_ENABLE_Z_LIB_SUPPORT=" .. (package:config("zlib") and "ON" or "OFF"))
         table.insert(configs, "-DHDF5_ENABLE_SZIP_SUPPORT=" .. (package:config("szip") and "ON" or "OFF"))
+        if package:is_plat("wasm") and package:config("shared") then
+            -- Emscripten cannot resolve libhdf5.so when linking the HDF5 tools.
+            table.insert(configs, "-DHDF5_BUILD_TOOLS=OFF")
+        end
         if package:is_plat("mingw") then
             -- HDF5 1.14.6 defines the _Float16 feature macro after MinGW headers may include <float.h>, causing FLT16_MAX errors.
             table.insert(configs, "-DHDF5_ENABLE_NONSTANDARD_FEATURE_FLOAT16=OFF")
