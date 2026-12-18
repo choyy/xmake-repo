@@ -55,7 +55,7 @@ package("hdf5")
         package:mark_as_pathenv("HDF5_ROOT")
     end)
 
-    on_install("windows", "macosx", "linux", "bsd", "mingw", "android", function (package)
+    on_install(function (package)
         -- remove postfix
         if os.isfile("config/cmake/HDFMacros.cmake") then
             io.replace("config/cmake/HDFMacros.cmake", "if(NOT CMAKE_DEBUG_POSTFIX)", "if(0)", {plain = true})

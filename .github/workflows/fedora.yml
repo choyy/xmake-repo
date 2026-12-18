@@ -1,41 +1,394 @@
-name: Test opencv5
+name: Test HDF5 platforms
 
 on:
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  hdf5-mingw:
+  hdf5-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-linux-arm64'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev p7zip gobjc gcc-14 g++-14 lld
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 140
+          sudo update-alternatives --set gcc /usr/bin/gcc-14
+          sudo update-alternatives --set g++ /usr/bin/g++-14
+      - name: Tests
+        run: xmake l ./scripts/test.lua --shallow -vD -a arm64 -k static hdf5
+
+  hdf5-linux-clang:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-linux-clang'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev p7zip
+      - name: Install clang 23
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23 all
+      - name: Tests
+        run: |
+          xmake l ./scripts/test.lua --shallow -vD \
+            --toolchain=clang-23 \
+            -f 'toolchains="clang-23",runtimes="c++_shared"' \
+            -k static hdf5
+
+  hdf5-linux-arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed openssl
+          pacman -Sy --noconfirm --needed glibc git base-devel perl make unzip p7zip
+          pacman -Sy --noconfirm --needed mesa gcc-fortran glu libc++
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-linux-arch'
+      - name: Tests
+        env:
+          XMAKE_ROOT: y
+        run: xmake l ./scripts/test.lua --shallow -vD -k static hdf5
+
+  hdf5-linux-fedora:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          uname -a
+          dnf -y install gfortran p7zip which
+          dnf -y install mesa-libGL-devel mesa-libGLU-devel
+          dnf -y install @development-tools @rpm-development-tools
+          dnf -y install copr-cli make gcc-c++ libatomic libcxx-devel
+          dnf -y upgrade git
+          dnf -y install perl
+          dnf -y install glibc-static libstdc++-static
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-linux-fedora'
+      - name: Tests
+        env:
+          XMAKE_ROOT: y
+        run: xmake l ./scripts/test.lua --shallow -vD -k static -j4 hdf5
+
+  hdf5-freebsd:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [static, shared]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          release: "15.0"
+          sync: sshfs
+          mem: 12288
+          copyback: false
+          prepare: |
+            export ASSUME_ALWAYS_YES=yes
+            export IGNORE_OSVERSION=yes
+
+            pkg bootstrap -f
+            pkg upgrade -Fqy || true
+            pkg update -f
+            pkg upgrade -y
+
+            pkg install -y git curl unzip gmake llvm gsed bash perl5 openssl 7-zip coreutils
+          run: |
+            git config --global --add safe.directory `pwd`
+            git clone --recurse-submodules https://github.com/xmake-io/xmake.git /tmp/xmake -b dev
+            cd /tmp/xmake
+            ./configure
+            gmake -j4
+            gmake install
+            export XMAKE_ROOT=y
+            cd -
+            xmake l ./scripts/test.lua --shallow -vD -k ${{ matrix.kind }} hdf5
+
+  hdf5-windows-x86:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-windows-x86'
+      - name: Configure Pagefile
+        uses: al-cheb/configure-pagefile-action@v1.4
+        with:
+          minimum-size: 8GB
+          maximum-size: 32GB
+          disk-root: "D:"
+      - name: Tests
+        run: xmake l ./scripts/test.lua --shallow -vD -a x86 -k static --runtimes=MD --linkjobs=2 hdf5
+
+  hdf5-windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-windows-arm64'
+      - name: Configure Pagefile
+        uses: al-cheb/configure-pagefile-action@v1.4
+        with:
+          minimum-size: 8GB
+          maximum-size: 32GB
+          disk-root: "D:"
+      - name: Tests
+        run: xmake l ./scripts/test.lua --shallow -vD -a arm64 -k static --runtimes=MD --linkjobs=2 hdf5
+
+  hdf5-macos-x86_64:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-macos-x86_64'
+      - name: Tests
+        run: |
+          wget https://curl.haxx.se/ca/cacert.pem -O /tmp/cacert.pem
+          export CURL_CA_BUNDLE=/tmp/cacert.pem
+          sudo ln -sf /usr/local/bin/gfortran-14 /usr/local/bin/gfortran
+          export LIBRARY_PATH="$LIBRARY_PATH:/usr/local/lib/gcc/14/"
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:/usr/local/lib/gcc/14/"
+          xmake l ./scripts/test.lua --shallow -vD -a x86_64 -k static hdf5
+
+  hdf5-macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-macos-arm64'
+      - name: Tests
+        run: |
+          wget https://curl.haxx.se/ca/cacert.pem -O /tmp/cacert.pem
+          export CURL_CA_BUNDLE=/tmp/cacert.pem
+          sudo ln -sf /opt/homebrew/bin/gfortran-14 /opt/homebrew/bin/gfortran
+          export LIBRARY_PATH="$LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
+          xmake l ./scripts/test.lua --shallow -vD -a arm64 -k static hdf5
+
+  hdf5-mingw-i686:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: MINGW32
           update: true
       - name: Install build dependencies
         shell: msys2 {0}
         run: |
           set -euo pipefail
-          pacman -S --noconfirm --needed git base-devel unzip p7zip \
-            mingw-w64-x86_64-toolchain mingw-w64-x86_64-gcc-fortran
+          pacman -S --noconfirm --needed \
+            git base-devel unzip p7zip \
+            mingw-w64-i686-toolchain
+      - name: Pin i686 GCC + Fortran to 15.2.0-14
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          BASE="https://repo.msys2.org/mingw/mingw32"
+          pacman -U --noconfirm --nodeps \
+            "$BASE/mingw-w64-i686-gcc-15.2.0-14-any.pkg.tar.zst" \
+            "$BASE/mingw-w64-i686-gcc-libs-15.2.0-14-any.pkg.tar.zst" \
+            "$BASE/mingw-w64-i686-gcc-libgfortran-15.2.0-14-any.pkg.tar.zst" \
+            "$BASE/mingw-w64-i686-gcc-fortran-15.2.0-14-any.pkg.tar.zst"
       - name: Prepare
         shell: msys2 {0}
         run: |
+          gcc --version
+          gfortran --version
           git clone https://github.com/xmake-io/xmake.git --recurse-submodules -b master
           cd xmake
           ./configure
           make -j4
-          make install PREFIX=/mingw64
+          make install PREFIX=/mingw32
           xmake --version
           cd ..
           git reset --hard HEAD
           git clean -fdx
       - name: Tests
         shell: msys2 {0}
+        run: xmake l ./scripts/test.lua --shallow -vD -p mingw -a i386 -k static hdf5
+
+  hdf5-mingw-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [i386, x86_64]
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-mingw-macos'
+      - name: Install MinGW
+        run: brew install mingw-w64
+      - name: Tests
+        run: xmake l ./scripts/test.lua --shallow -vD -p mingw -a ${{ matrix.arch }} -k static hdf5
+
+  hdf5-android-armeabi-v7a:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Cache ndk
+        uses: actions/cache@v4
+        with:
+          path: ~/.xmake/packages/n/ndk
+          key: ${{ runner.os }}-ndk-27-hdf5
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-android-linux'
+      - name: Set up system dependencies
         run: |
-          git rev-parse HEAD
-          xmake l ./scripts/test.lua --shallow -vD -p mingw -a x86_64 hdf5
+          sudo apt-get update
+          sudo apt-get install -y gcc-multilib g++-multilib libgl1-mesa-dev libglu1-mesa-dev gcc-14 g++-14
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 140
+          sudo update-alternatives --set gcc /usr/bin/gcc-14
+          sudo update-alternatives --set g++ /usr/bin/g++-14
+      - name: Tests
+        env:
+          ANDROID_NDK_ROOT: ""
+          ANDROID_NDK_HOME: ""
+        run: xrepo env -y -b "ndk 27" xmake l ./scripts/test.lua --shallow -vD -p android -a armeabi-v7a --ndk_sdkver=30 hdf5
+
+  hdf5-android-windows-arm64:
+    runs-on: windows-latest
+    steps:
+      - name: Cache ndk
+        uses: actions/cache@v4
+        with:
+          path: C:/Users/runneradmin/AppData/Local/.xmake/packages/n/ndk
+          key: ${{ runner.os }}-ndk-27-hdf5-windows
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-android-windows'
+      - name: Configure Pagefile
+        uses: al-cheb/configure-pagefile-action@v1.4
+        with:
+          minimum-size: 8GB
+          maximum-size: 32GB
+          disk-root: "C:"
+      - name: Tests
+        env:
+          ANDROID_NDK_ROOT: ""
+          ANDROID_NDK_HOME: ""
+        run: xrepo env -y -b "ndk 27" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=30 hdf5
+
+  hdf5-iphoneos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-iphoneos'
+      - name: Tests
+        run: xmake l ./scripts/test.lua --shallow -vD -p iphoneos hdf5
+
+  hdf5-wasm:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [static, shared]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-wasm'
+      - name: Prepare Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          actions-cache-folder: emsdk-cache-hdf5-${{ matrix.kind }}
+      - name: Set up system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev gcc-14 g++-14
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 140
+          sudo update-alternatives --set gcc /usr/bin/gcc-14
+          sudo update-alternatives --set g++ /usr/bin/g++-14
+      - name: Tests
+        run: |
+          emcc -v
+          xmake l ./scripts/test.lua --shallow -vD -p wasm -k ${{ matrix.kind }} hdf5
+
+  hdf5-cross:
+    strategy:
+      fail-fast: false
+      matrix:
+        cross: [arm-none-linux-gnueabihf, aarch64-none-linux-gnu]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'hdf5-cross'
+      - name: Install toolchain
+        run: |
+          wget https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/arm-gnu-toolchain-14.3.rel1-x86_64-${{ matrix.cross }}.tar.xz
+          tar -xvf arm-gnu-toolchain-14.3.rel1-x86_64-${{ matrix.cross }}.tar.xz
+      - name: Set up system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev gcc-14 g++-14
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 140
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 140
+          sudo update-alternatives --set gcc /usr/bin/gcc-14
+          sudo update-alternatives --set g++ /usr/bin/g++-14
+      - name: Tests
+        run: |
+          xmake l ./scripts/test.lua --shallow -vD -p cross --sdk="$(pwd)/arm-gnu-toolchain-14.3.rel1-x86_64-${{ matrix.cross }}" hdf5
