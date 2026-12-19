@@ -30,6 +30,7 @@ package("opencv")
     add_patches(">=4.8 <4.13",  "patches/4.8.0/use-xrepo-flatbuffers.patch",  "d7584c0c14e6dcd4a32d551dcac839420ec84621e062a73720c36cfd4ec3d16b")
     add_patches(">=4.5.3 <4.8", "patches/4.5.3/use-xmake-pkgconfig.patch",    "99d5a4750334c1835e8b295afb03f47674dda23a14c78f06045ace6f9426207f")
     add_patches(">=4.2 <=4.14", "patches/4.2.0/fix-gapi-atomic.patch",        "5957cf58a296cf90d542ad02cf65643e363af2bf63c73283e44f7c1a8089a6f4")
+    add_patches(">=4.2 <5",      "patches/4.2.0/fix-gapi-iterator.patch",      "4375a8d58d4dad4f1356713fdf7ad6860082e420c6aeab3e0a95e7681a66589a")
     add_patches("<5",           "patches/3.4.9/use-xrepo-quirc.patch",        "18e7f0834f527ef5f0d24bbfaa9a3e843e9de5c2cb911735cf130fc28c0fcf5e")
     add_patches("<4.11",        "patches/3.4.9/fix-webp-link-deps.patch",     "7a4dac486f2e7f0484884e22eaa119ccf5d53b481e7768a8a1f0d940036a2fc8")
     add_patches("<4.9",         "patches/3.4.9/use-xrepo-protobuf.patch",     "4c2f12709a2debe139920c33e8bbad404a1b1657e75738bd572d1f2179632c5a")
@@ -71,7 +72,7 @@ package("opencv")
     end
 
     if is_plat("macosx") then
-        add_frameworks("Foundation", "CoreFoundation", "CoreGraphics", "AppKit", "OpenCL", "Accelerate")
+        add_frameworks("Foundation", "CoreFoundation", "CoreGraphics", "CoreText", "AppKit", "OpenCL", "Accelerate")
         add_extsources("brew::opencv")
     elseif is_plat("linux") then
         add_extsources("pacman::opencv", "apt::libopencv-dev")
@@ -153,12 +154,16 @@ package("opencv")
         if not package:is_precompiled() then
             package:add("deps", "cmake")
             package:add("deps", "pkgconf", {host = true, private = true})
-            if package:is_cross() and not package:config("bundled") then
+            if (package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))) and not package:config("bundled") then
+                local host_configs = {}
+                if is_subhost("windows") then
+                    host_configs.runtimes = "MD"
+                end
                 if package:version():ge("4.8") then
-                    package:add("deps", "flatbuffers~host", {host = true, private = true})
+                    package:add("deps", "flatbuffers~host", {host = true, private = true, kind = "binary", configs = host_configs})
                 end
                 if package:config("protobuf") then
-                    package:add("deps", "protobuf-cpp~host", {host = true, private = true, configs = {tools = true}})
+                    package:add("deps", "protobuf-cpp~host", {host = true, private = true, kind = "binary", configs = table.join(host_configs, {tools = true})})
                 end
             end
         end
@@ -317,6 +322,7 @@ package("opencv")
             local modulesdir = assert(find_path("modules", path.join(resourcedir, "*")), "modules not found!")
             if package:version():ge("5.0") then
                 import("devel.git").apply(path.join(package:scriptdir(), "patches", "4.2.0", "fix-gapi-atomic.patch"), {repodir = modulesdir})
+                import("devel.git").apply(path.join(package:scriptdir(), "patches", "4.2.0", "fix-gapi-iterator.patch"), {repodir = modulesdir})
             end
             if package:config("hdf") and package:is_plat("windows", "mingw", "android") then
                 import("devel.git").apply(path.join(package:scriptdir(), "patches", "3.4.9", "fix-hdf5-windows.patch"), {repodir = modulesdir})
@@ -344,6 +350,9 @@ package("opencv")
         local packagedeps = {}
         if package:config("eigen") then
             table.insert(packagedeps, "eigen")
+        end
+        if package:config("freetype") or (package:version():ge("5.0") and not package:config("bundled")) then
+            table.insert(packagedeps, "harfbuzz")
         end
         import("package.tools.cmake").install(package, configs, {builddir = "bd", packagedeps = packagedeps, shflags = shflags, ldflags = ldflags})
 
