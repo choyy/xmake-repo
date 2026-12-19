@@ -96,6 +96,17 @@ package("harfbuzz")
             -- to unoptimized C++ objects.
             opt.cxxflags = {"-U_GLIBCXX_ASSERTIONS", "-D_GLIBCXX_NO_ASSERTIONS"}
         end
+        if package:is_plat("android") then
+            local ndk = package:toolchain("ndk"):config("ndkver")
+            if ndk and tonumber(ndk) <= 22 then
+                -- xmake's Meson cross file doesn't pass the NDK's libc++ sysincludedirs
+                opt.cxxflags = opt.cxxflags or {}
+                for _, dir in ipairs(package:build_getenv("sysincludedirs") or {}) do
+                    table.insert(opt.cxxflags, "-isystem")
+                    table.insert(opt.cxxflags, dir)
+                end
+            end
+        end
 
         local envs = import("package.tools.meson").buildenvs(package, opt)
         -- meson may use cmake to find dependencies

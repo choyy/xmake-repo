@@ -41,6 +41,7 @@ package("opencv")
     add_patches("<4.5.4",       "https://github.com/opencv/opencv/pull/20386.patch", "aa65233f0c4ef7522dc743deb387443729489603dcf23dc08186ed3f38c0d340")
     add_patches(">=4.2 <4.3",   "https://github.com/opencv/opencv/pull/16487.patch", "a4644b5f0230979236849ba4d91e48a156dc38c2f71bc7032caedf21205cf7a4")
     add_patches("<4",           "https://github.com/opencv/opencv/pull/21517.patch", "c6890a52e6cf6c8e0d1bb87185aeec3ff8984b84a631af65e0cf730393979547")
+    add_patches(">=4.2",        "patches/4.2.0/fix-protobuf-cross.patch",      "b07edd06d20d8b43817e32fca0f60858b7903ba2dc2a52a4399a0bb9678a8494")
 
     add_resources("5.1.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/5.1.0.tar.gz",  "6aee68285f0e7b7bf77d3656bc6568820c6f15704860fc0922def357d40ebeff")
     add_resources("4.14.0", "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.14.0.tar.gz", "4f17abd1bc7f88e19c3380c8de7cbf2d863aced5b5ee8d8934cc7902b67d42c9")
@@ -343,6 +344,20 @@ package("opencv")
             if package:config("shared") and not package:is_plat("windows", "macosx", "iphoneos") then
                 ldflags = {"-Wl,-Bsymbolic"}
                 shflags = {"-Wl,-Bsymbolic"}
+            end
+        end
+        if package:config("protobuf") and not package:config("bundled") then
+            for _, dep in ipairs(package:orderdeps()) do
+                if dep:name() == "protobuf-cpp" and dep:is_host() then
+                    local protoc = path.join(dep:installdir("bin"), "protoc.exe")
+                    if not os.isfile(protoc) then
+                        protoc = path.join(dep:installdir("bin"), "protoc")
+                    end
+                    if os.isfile(protoc) then
+                        table.insert(configs, "-DProtobuf_PROTOC_EXECUTABLE=" .. protoc)
+                    end
+                    break
+                end
             end
         end
         local packagedeps = {}

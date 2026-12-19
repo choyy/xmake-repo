@@ -1,0 +1,20 @@
+diff --git a/cmake/OpenCVFindProtobuf.cmake b/cmake/OpenCVFindProtobuf.cmake
+index d965bb3..6a361f9 100644
+--- a/cmake/OpenCVFindProtobuf.cmake
++++ b/cmake/OpenCVFindProtobuf.cmake
+@@ -34,9 +34,13 @@ else()
+   set(protobuf_MODULE_COMPATIBLE ON)
+ 
+   unset(Protobuf_VERSION CACHE)
+-  find_package(Protobuf QUIET CONFIG)
+-  if(NOT Protobuf_FOUND)
++  if(Protobuf_PROTOC_EXECUTABLE)
+     find_package(Protobuf QUIET)
++  else()
++    find_package(Protobuf QUIET CONFIG)
++    if(NOT Protobuf_FOUND)
++      find_package(Protobuf QUIET)
++    endif()
+   endif()
+ 
+   # Backwards compatibility

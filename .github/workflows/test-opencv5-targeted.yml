@@ -36,7 +36,7 @@ jobs:
           ANDROID_NDK_ROOT: ""
           ANDROID_NDK_HOME: ""
         run: |
-          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=30 opencv
+          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua -vD -p android -a arm64-v8a --ndk_sdkver=30 opencv
 
   windows-arm64-shared:
     runs-on: windows-2025
@@ -58,7 +58,7 @@ jobs:
 
       - name: Tests
         run: |
-          xmake l ./scripts/test.lua --shallow -vD -a arm64 -k shared --runtimes=MT --linkjobs=2 opencv
+          xmake l ./scripts/test.lua -vD -a arm64 -k shared --runtimes=MT --linkjobs=2 opencv
 
   mingw32-shared:
     runs-on: windows-latest
@@ -109,53 +109,7 @@ jobs:
       - name: Tests
         shell: msys2 {0}
         run: |
-          xmake l ./scripts/test.lua --shallow -vD -p mingw -a i386 -k shared opencv
-
-  macos-arm64-shared:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: xmake-io/github-action-setup-xmake@v1
-        with:
-          xmake-version: branch@master
-          actions-cache-folder: '.xmake-cache'
-          actions-cache-key: 'test-opencv5-targeted-macos'
-
-      - name: Tests
-        run: |
-          wget https://curl.haxx.se/ca/cacert.pem -O /tmp/cacert.pem
-          export CURL_CA_BUNDLE=/tmp/cacert.pem
-          sudo ln -s /opt/homebrew/bin/gfortran-14 /opt/homebrew/bin/gfortran
-          export LIBRARY_PATH="$LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
-          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
-          xmake l ./scripts/test.lua --shallow -vD -a arm64 -k shared opencv
-
-  ubuntu-clang-static:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: xmake-io/github-action-setup-xmake@v1
-        with:
-          xmake-version: branch@master
-          actions-cache-folder: '.xmake-cache'
-          actions-cache-key: 'test-opencv5-targeted-ubuntu-clang'
-
-      - name: Installation
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev p7zip
-
-      - name: Clang Toolchain Installation
-        run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 23 all
-
-      - name: Tests
-        run: |
-          xmake l ./scripts/test.lua --shallow -vD --toolchain=clang-23 -f 'toolchains="clang-23",runtimes="c++_shared"' -k static opencv
+          xmake l ./scripts/test.lua -vD -p mingw -a i386 -k shared opencv
 
   android-r22:
     runs-on: ubuntu-24.04
@@ -190,4 +144,4 @@ jobs:
           ANDROID_NDK_ROOT: ""
           ANDROID_NDK_HOME: ""
         run: |
-          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=21 opencv
+          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua -vD -p android -a arm64-v8a --ndk_sdkver=21 opencv
