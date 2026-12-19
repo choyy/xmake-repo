@@ -157,10 +157,7 @@ package("opencv")
                 local host_configs = {}
                 if is_subhost("windows") then
                     local runtimes = package:runtimes()
-                    if runtimes ~= "MT" and runtimes ~= "MTd" and runtimes ~= "MD" and runtimes ~= "MDd" then
-                        runtimes = "MD"
-                    end
-                    host_configs.runtimes = runtimes
+                    host_configs.runtimes = package:has_runtime("MT", "MTd", "MD", "MDd") and type(runtimes) == "string" and runtimes or "MD"
                 end
                 if package:version():ge("4.8") then
                     package:add("deps", "flatbuffers~host", {host = true, private = true, kind = "binary", configs = host_configs})
