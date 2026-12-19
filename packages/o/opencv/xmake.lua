@@ -157,7 +157,11 @@ package("opencv")
             if (package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))) and not package:config("bundled") then
                 local host_configs = {}
                 if is_subhost("windows") then
-                    host_configs.runtimes = "MD"
+                    local runtimes = package:runtimes()
+                    if runtimes ~= "MT" and runtimes ~= "MTd" and runtimes ~= "MD" and runtimes ~= "MDd" then
+                        runtimes = "MD"
+                    end
+                    host_configs.runtimes = runtimes
                 end
                 if package:version():ge("4.8") then
                     package:add("deps", "flatbuffers~host", {host = true, private = true, kind = "binary", configs = host_configs})
