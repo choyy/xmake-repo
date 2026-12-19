@@ -40,4 +40,4 @@ jobs:
           ANDROID_NDK_ROOT: ""
           ANDROID_NDK_HOME: ""
         run: |
-          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD harfbuzz -p android -a arm64-v8a --ndk_sdkver=21
+          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=21 harfbuzz
