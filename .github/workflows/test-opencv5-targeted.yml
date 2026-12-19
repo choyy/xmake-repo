@@ -36,7 +36,7 @@ jobs:
           ANDROID_NDK_ROOT: ""
           ANDROID_NDK_HOME: ""
         run: |
-          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD opencv -p android -a arm64-v8a --ndk_sdkver=30
+          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=30 opencv
 
   windows-arm64-shared:
     runs-on: windows-2025
@@ -58,7 +58,7 @@ jobs:
 
       - name: Tests
         run: |
-          xmake l ./scripts/test.lua --shallow -vD opencv -a arm64 -k shared --runtimes=MT --linkjobs=2
+          xmake l ./scripts/test.lua --shallow -vD -a arm64 -k shared --runtimes=MT --linkjobs=2 opencv
 
   mingw32-shared:
     runs-on: windows-latest
@@ -109,7 +109,7 @@ jobs:
       - name: Tests
         shell: msys2 {0}
         run: |
-          xmake l ./scripts/test.lua --shallow -vD opencv -p mingw -a i386 -k shared
+          xmake l ./scripts/test.lua --shallow -vD -p mingw -a i386 -k shared opencv
 
   macos-arm64-shared:
     runs-on: macos-15
@@ -129,7 +129,7 @@ jobs:
           sudo ln -s /opt/homebrew/bin/gfortran-14 /opt/homebrew/bin/gfortran
           export LIBRARY_PATH="$LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
           export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:/opt/homebrew/lib/gcc/14/"
-          xmake l ./scripts/test.lua --shallow -vD opencv -a arm64 -k shared
+          xmake l ./scripts/test.lua --shallow -vD -a arm64 -k shared opencv
 
   ubuntu-clang-static:
     runs-on: ubuntu-latest
@@ -155,7 +155,7 @@ jobs:
 
       - name: Tests
         run: |
-          xmake l ./scripts/test.lua --shallow -vD opencv --toolchain=clang-23 -f 'toolchains="clang-23",runtimes="c++_shared"' -k static
+          xmake l ./scripts/test.lua --shallow -vD --toolchain=clang-23 -f 'toolchains="clang-23",runtimes="c++_shared"' -k static opencv
 
   android-r22:
     runs-on: ubuntu-24.04
@@ -190,4 +190,4 @@ jobs:
           ANDROID_NDK_ROOT: ""
           ANDROID_NDK_HOME: ""
         run: |
-          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD opencv -p android -a arm64-v8a --ndk_sdkver=21
+          xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua --shallow -vD -p android -a arm64-v8a --ndk_sdkver=21 opencv
