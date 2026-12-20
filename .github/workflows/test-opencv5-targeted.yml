@@ -148,8 +148,9 @@ jobs:
                 "$exe" --cpp_out ":$tmp" -I "$tmp" "$tmp/t.proto"; echo "small colon exit=$?"
               )
               bat="$tmp/run.bat"
+              proto_win="$(cygpath -m "$proto")"
               printf '@echo off\r\ncd /D "%s"\r\n"%s" --cpp_out :%s -I %s %s\r\necho cmd exit=%%ERRORLEVEL%%\r\n' \
-                "$(cygpath -w "$dnn_dir")" "$(cygpath -w "$exe")" "$out" "$inc" "$proto" > "$bat"
+                "$(cygpath -w "$dnn_dir")" "$(cygpath -w "$exe")" "$out" "$inc" "$proto_win" > "$bat"
               cmd //c "$(cygpath -w "$bat")"
             done
             for arch in win64 win32; do
@@ -167,6 +168,23 @@ jobs:
                 echo "official $arch download failed"
               fi
             done
+          fi
+
+      - name: Diagnose protoc crash
+        if: failure()
+        shell: msys2 {0}
+        run: |
+          set +e
+          localappdata="$(cygpath -u "$LOCALAPPDATA")"
+          pkgbase="$localappdata/.xmake/packages/p/protobuf-cpp"
+          exe="$(find "$pkgbase" -name protoc.exe -print 2>/dev/null | head -1)"
+          echo "exe=$exe"
+          if [ -n "$exe" ]; then
+            pacman -S --noconfirm --needed mingw-w64-i686-gdb
+            tmp="$(mktemp -d)"
+            printf 'syntax = "proto3";\nmessage T { string s = 1; }\n' > "$tmp/t.proto"
+            gdb -batch -ex 'set pagination off' -ex run -ex bt \
+              --args "$exe" --cpp_out="$tmp" -I "$tmp" "$tmp/t.proto" 2>&1 | tail -80
           fi
 
   ubuntu-clang-static:

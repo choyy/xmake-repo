@@ -22,7 +22,7 @@ package("opencv")
     add_versions("4.2.0",  "9ccb2192d7e8c03c58fee07051364d94ed7599363f3b0dce1c5e6cc11c1bb0ec")
     add_versions("3.4.9",  "b7ea364de7273cfb3b771a0d9c111b8b8dfb42ff2bcd2d84681902fb8f49892a")
 
-    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "262657ebc89bfed8e8197d2b55fb37ae7c379d6d1cee1779cc091be40074f430")
+    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "03e85da58267c4d465e1a980bf19f5e8ff9a902334c138f85c85afb984b9cb04")
     add_patches(">=4.13",       "patches/4.13.0/use-xrepo-flatbuffers.patch", "1fa4d7d0a565d07e73f767f6106dfc5fc521142732be3ed5ec98b181d0b5fad1")
     add_patches(">=4.11",       "patches/4.11.0/fix-webp-link-deps.patch",    "564f1f04c1a3981fd8aa8b6ca97ed9eb7dad5a7c660d938bf877b9989a345912")
     add_patches(">=4.8",        "patches/4.8.0/use-xmake-pkgconfig.patch",    "7668b89d51a3c0bf2cc90e4549eaa27a04321eece806fa912e532fb213dc36be")
@@ -237,9 +237,6 @@ package("opencv")
     end)
 
     on_install("android", "linux", "macosx", "windows", "mingw@windows,msys", function (package)
-        if package:is_plat("mingw") then
-            print("opencv build PATH: %s", os.getenv("PATH"))
-        end
         local configs = {
             "-DBUILD_DOCS=OFF",
             "-DBUILD_EXAMPLES=OFF",
@@ -401,10 +398,6 @@ package("opencv")
                     opt.envs.PKG_CONFIG_PATH = path.joinenv(PKG_CONFIG_PATH, ":")
                 end
                 opt.envs.PKG_CONFIG_LIBDIR = opt.envs.PKG_CONFIG_PATH
-            end
-            if package:is_plat("mingw") then
-                print("opencv PKG_CONFIG_PATH: %s", opt.envs.PKG_CONFIG_PATH)
-                print("opencv PKG_CONFIG_LIBDIR: %s", opt.envs.PKG_CONFIG_LIBDIR)
             end
         end
         import("package.tools.cmake").install(package, configs, opt)

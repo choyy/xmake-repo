@@ -215,6 +215,10 @@ package("protobuf-cpp")
             opt.packagedeps = "abseil"
             table.insert(configs, "-Dprotobuf_ABSL_PROVIDER=package")
         end
+        if package:is_plat("msys", "mingw") and package:is_arch("i386") and not package:config("shared") then
+            -- the i686 MSYS2 protoc crashes with the shared GCC runtime
+            opt.ldflags = {"-static"}
+        end
         import("package.tools.cmake").install(package, configs, opt)
 
         if package:is_cross() then
