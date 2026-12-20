@@ -60,9 +60,14 @@ package("opencv")
     add_resources("4.2.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.2.0.tar.gz",  "8a6b5661611d89baa59a26eb7ccf4abb3e55d73f99bb52d8f7c32265c8a43020")
     add_resources("3.4.9",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/3.4.9.tar.gz",  "dc7d95be6aaccd72490243efcec31e2c7d3f21125f88286186862cf9edb14a57")
     if is_plat("mingw") and is_arch("i386") then
-        print("opencv: adding protoc-win32 resource")
-        add_resources(">=4.11",     "protoc-win32", "https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protoc-36.2-win32.zip", "031777688173e6414cfaead74da4c16d7cf2da490bca4e0d0c2458008587f105")
-        add_resources(">=4.2 <4.11", "protoc-win32", "https://github.com/protocolbuffers/protobuf/releases/download/v3.19.4/protoc-3.19.4-win32.zip", "c1a863e1601a923a116b1fdf880eb616530ca6175f1418a55f3f5f2d6e2f4c16")
+        local protoc36 = "https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protoc-36.2-win32.zip"
+        local protoc319 = "https://github.com/protocolbuffers/protobuf/releases/download/v3.19.4/protoc-3.19.4-win32.zip"
+        for _, version in ipairs({"5.1.0", "4.14.0", "4.13.0", "4.12.0", "4.11.0"}) do
+            add_resources(version, "protoc-win32", protoc36, "031777688173e6414cfaead74da4c16d7cf2da490bca4e0d0c2458008587f105")
+        end
+        for _, version in ipairs({"4.10.0", "4.9.0", "4.8.0", "4.6.0", "4.5.5", "4.5.4", "4.5.3", "4.5.2", "4.5.1", "4.2.0"}) do
+            add_resources(version, "protoc-win32", protoc319, "c1a863e1601a923a116b1fdf880eb616530ca6175f1418a55f3f5f2d6e2f4c16")
+        end
     end
 
     add_configs("bundled",          {description = "Build 3rd-party libraries with OpenCV.", default = false, type = "boolean"})
@@ -158,10 +163,7 @@ package("opencv")
 
         local cross_build = package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))
         local use_host_tools = not package:is_precompiled() and cross_build and not package:config("bundled")
-        local use_prebuilt_protoc = use_host_tools and package:version() and package:version():ge("4.2") and package:is_plat("mingw") and package:is_arch("i386")
-        if package:is_plat("mingw") and package:is_arch("i386") then
-            print("opencv: prebuilt_protoc=%s resources=%s", tostring(use_prebuilt_protoc), table.concat(table.keys(package:resources() or {}), ","))
-        end
+        local use_prebuilt_protoc = use_host_tools and package:version() and package:version():ge("4.2") and package:is_plat("mingw") and package:is_arch("i386") and (package:resources() or {})["protoc-win32"] ~= nil
         if not package:is_precompiled() then
             package:add("deps", "cmake")
             package:add("deps", "pkgconf", {host = true, private = true})
@@ -382,7 +384,6 @@ package("opencv")
             local protoc
             if package:version() and package:version():ge("4.2") and package:is_plat("mingw") and package:is_arch("i386") then
                 local resourcedir = package:resourcedir("protoc-win32")
-                print("opencv: protoc-win32 resourcedir=%s", tostring(resourcedir))
                 if resourcedir then
                     protoc = path.join(resourcedir, "bin", "protoc.exe")
                 end

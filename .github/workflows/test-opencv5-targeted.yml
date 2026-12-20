@@ -8,7 +8,6 @@ on:
 
 jobs:
   windows-android:
-    if: false
     runs-on: windows-latest
     steps:
       - name: Cache ndk
@@ -40,7 +39,6 @@ jobs:
           xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua -vD -p android -a arm64-v8a --ndk_sdkver=30 opencv
 
   windows-arm64-shared:
-    if: false
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
@@ -200,7 +198,6 @@ jobs:
           fi
 
   ubuntu-clang-static:
-    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -227,7 +224,6 @@ jobs:
           xmake l ./scripts/test.lua -vD --toolchain=clang-23 -f 'toolchains="clang-23",runtimes="c++_shared"' -k static opencv
 
   android-r22:
-    if: false
     runs-on: ubuntu-24.04
     steps:
       - name: Cache ndk
