@@ -59,6 +59,10 @@ package("opencv")
     add_resources("4.5.1",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.5.1.tar.gz",  "12c3b1ddd0b8c1a7da5b743590a288df0934e5cef243e036ca290c2e45e425f5")
     add_resources("4.2.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.2.0.tar.gz",  "8a6b5661611d89baa59a26eb7ccf4abb3e55d73f99bb52d8f7c32265c8a43020")
     add_resources("3.4.9",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/3.4.9.tar.gz",  "dc7d95be6aaccd72490243efcec31e2c7d3f21125f88286186862cf9edb14a57")
+    if is_plat("mingw") and is_arch("i386") then
+        add_resources(">=4.11",     "protoc-win32", "https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protoc-36.2-win32.zip", "031777688173e6414cfaead74da4c16d7cf2da490bca4e0d0c2458008587f105")
+        add_resources(">=4.2 <4.11", "protoc-win32", "https://github.com/protocolbuffers/protobuf/releases/download/v3.19.4/protoc-3.19.4-win32.zip", "c1a863e1601a923a116b1fdf880eb616530ca6175f1418a55f3f5f2d6e2f4c16")
+    end
 
     add_configs("bundled",          {description = "Build 3rd-party libraries with OpenCV.", default = false, type = "boolean"})
     add_configs("blas",             {description = "Set BLAS vendor.", values = {"mkl", "openblas"}})
@@ -153,6 +157,7 @@ package("opencv")
 
         local cross_build = package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))
         local use_host_tools = not package:is_precompiled() and cross_build and not package:config("bundled")
+        local use_prebuilt_protoc = use_host_tools and package:version() and package:version():ge("4.2") and package:is_plat("mingw") and package:is_arch("i386")
         if not package:is_precompiled() then
             package:add("deps", "cmake")
             package:add("deps", "pkgconf", {host = true, private = true})
@@ -164,13 +169,9 @@ package("opencv")
                 if package:version():ge("4.8") then
                     package:add("deps", "flatbuffers~host", {host = true, private = true, kind = "binary", configs = host_configs})
                 end
-                if package:config("protobuf") then
+                if package:config("protobuf") and not use_prebuilt_protoc then
                     local host_protobuf = package:version():ge("4.11") and "protobuf-cpp~host" or "protobuf-cpp~host <4.0"
-                    local host_protobuf_configs = table.join(host_configs, {tools = true})
-                    if os.arch() == "i386" and (is_subhost("msys") or package:has_tool("cxx", "gcc", "g++")) then
-                        host_protobuf_configs.debug = true
-                    end
-                    package:add("deps", host_protobuf, {host = true, private = true, kind = "binary", configs = host_protobuf_configs})
+                    package:add("deps", host_protobuf, {host = true, private = true, kind = "binary", configs = table.join(host_configs, {tools = true})})
                 end
             end
         end
@@ -374,17 +375,28 @@ package("opencv")
             end
         end
         if package:config("protobuf") and not package:config("bundled") then
-            for _, dep in ipairs(package:orderdeps()) do
-                if dep:name() == "protobuf-cpp" and dep:is_host() then
-                    local protoc = path.join(dep:installdir("bin"), "protoc.exe")
-                    if not os.isfile(protoc) then
-                        protoc = path.join(dep:installdir("bin"), "protoc")
-                    end
-                    if os.isfile(protoc) then
-                        table.insert(configs, "-DProtobuf_PROTOC_EXECUTABLE=" .. protoc)
-                    end
-                    break
+            local protoc
+            if package:version() and package:version():ge("4.2") and package:is_plat("mingw") and package:is_arch("i386") then
+                local resourcedir = package:resourcedir("protoc-win32")
+                if resourcedir then
+                    protoc = path.join(resourcedir, "bin", "protoc.exe")
                 end
+            end
+            if not protoc then
+                for _, dep in ipairs(package:orderdeps()) do
+                    if dep:name() == "protobuf-cpp" and dep:is_host() then
+                        protoc = path.join(dep:installdir("bin"), "protoc.exe")
+                        if not os.isfile(protoc) then
+                            protoc = path.join(dep:installdir("bin"), "protoc")
+                        end
+                        if os.isfile(protoc) then
+                            break
+                        end
+                    end
+                end
+            end
+            if protoc and os.isfile(protoc) then
+                table.insert(configs, "-DProtobuf_PROTOC_EXECUTABLE=" .. path.unix(protoc))
             end
         end
         local packagedeps = {}
