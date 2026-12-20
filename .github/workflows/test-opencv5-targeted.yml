@@ -180,11 +180,21 @@ jobs:
           exe="$(find "$pkgbase" -name protoc.exe -print 2>/dev/null | head -1)"
           echo "exe=$exe"
           if [ -n "$exe" ]; then
-            pacman -S --noconfirm --needed mingw-w64-i686-gdb
+            exe_win="$(cygpath -w "$exe")"
+            pacman -Ss gdb | head -20
             tmp="$(mktemp -d)"
+            tmp_win="$(cygpath -m "$tmp")"
             printf 'syntax = "proto3";\nmessage T { string s = 1; }\n' > "$tmp/t.proto"
-            gdb -batch -ex 'set pagination off' -ex run -ex bt \
-              --args "$exe" --cpp_out="$tmp" -I "$tmp" "$tmp/t.proto" 2>&1 | tail -80
+            if pacman -Si gdb >/dev/null 2>&1; then
+              pacman -S --noconfirm --needed gdb
+              gdb -batch -ex 'set pagination off' -ex run -ex bt \
+                --args "$exe_win" --cpp_out="$tmp_win" -I "$tmp_win" "$tmp_win/t.proto" 2>&1 | tail -120
+            fi
+            if pacman -Si mingw-w64-x86_64-gdb >/dev/null 2>&1; then
+              pacman -S --noconfirm --needed mingw-w64-x86_64-gdb
+              /mingw64/bin/gdb.exe -batch -ex 'set pagination off' -ex run -ex bt \
+                --args "$exe_win" --cpp_out="$tmp_win" -I "$tmp_win" "$tmp_win/t.proto" 2>&1 | tail -120
+            fi
           fi
 
   ubuntu-clang-static:
@@ -247,3 +257,18 @@ jobs:
           ANDROID_NDK_HOME: ""
         run: |
           xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua -vD -p android -a arm64-v8a --ndk_sdkver=21 opencv
+
+      - name: Diagnose HarfBuzz probe
+        if: always()
+        run: |
+          set +e
+          bd=$(find "$HOME/.xmake/cache/packages" -type d -path '*/opencv/5.1.0/source/bd' | head -1)
+          echo "bd=$bd"
+          if [ -n "$bd" ]; then
+            for f in "$bd/CMakeFiles/CMakeError.log" "$bd/CMakeFiles/CMakeConfigureLog.yaml"; do
+              if [ -f "$f" ]; then
+                echo "=== $f"
+                grep -n -A160 -B5 'HARFBUZZ_HAS_RASTER' "$f" | tail -220
+              fi
+            done
+          fi
