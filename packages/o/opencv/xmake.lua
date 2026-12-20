@@ -22,7 +22,7 @@ package("opencv")
     add_versions("4.2.0",  "9ccb2192d7e8c03c58fee07051364d94ed7599363f3b0dce1c5e6cc11c1bb0ec")
     add_versions("3.4.9",  "b7ea364de7273cfb3b771a0d9c111b8b8dfb42ff2bcd2d84681902fb8f49892a")
 
-    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "ae813a23da8094eb52606e6763d3b086d2bf7580a5352683fdba4f5afa0cb619")
+    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "262657ebc89bfed8e8197d2b55fb37ae7c379d6d1cee1779cc091be40074f430")
     add_patches(">=4.13",       "patches/4.13.0/use-xrepo-flatbuffers.patch", "1fa4d7d0a565d07e73f767f6106dfc5fc521142732be3ed5ec98b181d0b5fad1")
     add_patches(">=4.11",       "patches/4.11.0/fix-webp-link-deps.patch",    "564f1f04c1a3981fd8aa8b6ca97ed9eb7dad5a7c660d938bf877b9989a345912")
     add_patches(">=4.8",        "patches/4.8.0/use-xmake-pkgconfig.patch",    "7668b89d51a3c0bf2cc90e4549eaa27a04321eece806fa912e532fb213dc36be")
@@ -41,7 +41,7 @@ package("opencv")
     add_patches("<4.5.4",       "https://github.com/opencv/opencv/pull/20386.patch", "aa65233f0c4ef7522dc743deb387443729489603dcf23dc08186ed3f38c0d340")
     add_patches(">=4.2 <4.3",   "https://github.com/opencv/opencv/pull/16487.patch", "a4644b5f0230979236849ba4d91e48a156dc38c2f71bc7032caedf21205cf7a4")
     add_patches("<4",           "https://github.com/opencv/opencv/pull/21517.patch", "c6890a52e6cf6c8e0d1bb87185aeec3ff8984b84a631af65e0cf730393979547")
-    add_patches(">=4.2",        "patches/4.2.0/fix-protobuf-cross.patch",      "b07edd06d20d8b43817e32fca0f60858b7903ba2dc2a52a4399a0bb9678a8494")
+    add_patches(">=4.2",        "patches/4.2.0/use-protoc-executable.patch",   "159c20ca94266fa065aed7b60968f6e6c674b80addc28f97ff2840a98450adff")
 
     add_resources("5.1.0",  "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/5.1.0.tar.gz",  "6aee68285f0e7b7bf77d3656bc6568820c6f15704860fc0922def357d40ebeff")
     add_resources("4.14.0", "opencv_contrib", "https://github.com/opencv/opencv_contrib/archive/4.14.0.tar.gz", "4f17abd1bc7f88e19c3380c8de7cbf2d863aced5b5ee8d8934cc7902b67d42c9")
@@ -151,10 +151,12 @@ package("opencv")
             package:add("linkdirs", "lib", "lib/opencv4/3rdparty", "lib/opencv5/3rdparty")
         end
 
+        local cross_build = package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))
+        local use_host_tools = not package:is_precompiled() and cross_build and not package:config("bundled")
         if not package:is_precompiled() then
             package:add("deps", "cmake")
             package:add("deps", "pkgconf", {host = true, private = true})
-            if (package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch()))) and not package:config("bundled") then
+            if use_host_tools then
                 local host_configs = {}
                 if is_subhost("windows") then
                     host_configs.runtimes = package:has_runtime("MT", "MTd", "MD", "MDd") and package:runtimes() or "MD"
@@ -163,7 +165,8 @@ package("opencv")
                     package:add("deps", "flatbuffers~host", {host = true, private = true, kind = "binary", configs = host_configs})
                 end
                 if package:config("protobuf") then
-                    package:add("deps", "protobuf-cpp~host", {host = true, private = true, kind = "binary", configs = table.join(host_configs, {tools = true})})
+                    local host_protobuf = package:version():ge("4.11") and "protobuf-cpp~host" or "protobuf-cpp~host <4.0"
+                    package:add("deps", host_protobuf, {host = true, private = true, kind = "binary", configs = table.join(host_configs, {tools = true})})
                 end
             end
         end
@@ -196,8 +199,7 @@ package("opencv")
             end
         end
         if package:config("freetype") or (package:version():ge("5.0") and not package:config("bundled")) then
-            -- OpenCV only uses the core/raster API, skip harfbuzz's freetype link dependency
-            package:add("deps", "harfbuzz", {configs = {freetype = false}})
+            package:add("deps", "harfbuzz")
         end
         if not package:config("bundled") then
             package:add("deps", "zlib")
@@ -216,7 +218,6 @@ package("opencv")
                 {"openexr",  "openexr"},
                 {"jasper",   "jasper"},
                 {"tbb",      "tbb"},
-                {"protobuf", package:version():ge("4.11") and "protobuf-cpp" or "protobuf-cpp <4.0"},
                 {"quirc",    package:version():lt("5.0") and "quirc"},
             }
             for _, dep in ipairs(deps) do
@@ -224,10 +225,21 @@ package("opencv")
                     package:add("deps", table.unpack(dep, 2))
                 end
             end
+            if package:config("protobuf") then
+                local protobuf = package:version():ge("4.11") and "protobuf-cpp" or "protobuf-cpp <4.0"
+                if use_host_tools then
+                    package:add("deps", protobuf, {configs = {tools = false}})
+                else
+                    package:add("deps", protobuf)
+                end
+            end
         end
     end)
 
     on_install("android", "linux", "macosx", "windows", "mingw@windows,msys", function (package)
+        if package:is_plat("mingw") then
+            print("opencv build PATH: %s", os.getenv("PATH"))
+        end
         local configs = {
             "-DBUILD_DOCS=OFF",
             "-DBUILD_EXAMPLES=OFF",
@@ -365,10 +377,37 @@ package("opencv")
         if package:config("eigen") then
             table.insert(packagedeps, "eigen")
         end
-        if package:config("freetype") or (package:version():ge("5.0") and not package:config("bundled")) then
-            table.insert(packagedeps, "harfbuzz")
+        if package:version():ge("5.1") then
+            local harfbuzz = package:dep("harfbuzz")
+            if harfbuzz and not harfbuzz:is_system() and not harfbuzz:config("shared") then
+                table.insert(configs, "-DHARFBUZZ_USE_STATIC_LIBS=ON")
+            end
         end
-        import("package.tools.cmake").install(package, configs, {builddir = "bd", packagedeps = packagedeps, shflags = shflags, ldflags = ldflags})
+        local opt = {
+            builddir = "bd",
+            packagedeps = packagedeps,
+            shflags = shflags,
+            ldflags = ldflags
+        }
+        if package:is_cross() or (package:is_plat("mingw") and not package:is_arch(os.arch())) then
+            local cmake = import("package.tools.cmake")
+            opt.envs = cmake.buildenvs(package)
+            if opt.envs.PKG_CONFIG_PATH and opt.envs.PKG_CONFIG_PATH ~= "" then
+                if package:is_plat("mingw") and is_subhost("msys") then
+                    local PKG_CONFIG_PATH = {}
+                    for _, pkgconfig in ipairs(path.splitenv(opt.envs.PKG_CONFIG_PATH)) do
+                        table.insert(PKG_CONFIG_PATH, path.cygwin(pkgconfig))
+                    end
+                    opt.envs.PKG_CONFIG_PATH = path.joinenv(PKG_CONFIG_PATH, ":")
+                end
+                opt.envs.PKG_CONFIG_LIBDIR = opt.envs.PKG_CONFIG_PATH
+            end
+            if package:is_plat("mingw") then
+                print("opencv PKG_CONFIG_PATH: %s", opt.envs.PKG_CONFIG_PATH)
+                print("opencv PKG_CONFIG_LIBDIR: %s", opt.envs.PKG_CONFIG_LIBDIR)
+            end
+        end
+        import("package.tools.cmake").install(package, configs, opt)
 
         if not package:is_plat("windows", "android") then
             local cmakefile = os.files(package:installdir("**/OpenCVModules.cmake"))

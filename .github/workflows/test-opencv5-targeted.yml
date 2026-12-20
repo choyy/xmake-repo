@@ -117,18 +117,83 @@ jobs:
         run: |
           set +e
           echo "PATH=$PATH"
-          if [ -n "$LOCALAPPDATA" ]; then
-            base="$(cygpath -u "$LOCALAPPDATA")/.xmake/packages/p/protobuf-cpp"
-          else
-            base="/c/Users/runneradmin/AppData/Local/.xmake/packages/p/protobuf-cpp"
-          fi
-          find "$base" -name protoc.exe -print 2>/dev/null | while read -r exe; do
+          localappdata="$(cygpath -u "$LOCALAPPDATA")"
+          pkgbase="$localappdata/.xmake/packages/p/protobuf-cpp"
+          cachebase="$localappdata/.xmake/cache/packages"
+          find "$pkgbase" -name protoc.exe -print 2>/dev/null | while read -r exe; do
             echo "=== $exe"
             objdump -p "$exe" | grep 'DLL Name' || true
             "$exe" --version; echo "exit=$?"
             ldd "$exe" | head -20 || true
           done
           ls -l /mingw32/bin/libgcc* /mingw32/bin/libstdc++* /mingw32/bin/libwinpthread* 2>&1
+          ocv_src="$(find "$cachebase" -type d -path '*/opencv/5.1.0/source' 2>/dev/null | head -1)"
+          echo "ocv_src=$ocv_src"
+          if [ -n "$ocv_src" ]; then
+            dnn_dir="$ocv_src/bd/modules/dnn"
+            onnx_dir="$ocv_src/modules/dnn/src/onnx"
+            proto="$onnx_dir/opencv-onnx.proto"
+            out="$(cygpath -m "$dnn_dir")"
+            inc="$(cygpath -m "$onnx_dir")"
+            tmp="$(mktemp -d)"
+            printf 'syntax = "proto3";\nmessage T { string s = 1; }\n' > "$tmp/t.proto"
+            find "$pkgbase" -name protoc.exe -print 2>/dev/null | while read -r exe; do
+              echo "=== generation test: $exe"
+              (
+                cd "$dnn_dir" || exit 1
+                "$exe" --cpp_out ":$out" -I "$inc" "$proto"; echo "colon exit=$?"
+                "$exe" --cpp_out="$out" -I "$inc" "$proto"; echo "equals exit=$?"
+                "$exe" --cpp_out "$out" -I "$inc" "$proto"; echo "space exit=$?"
+                "$exe" --cpp_out="$tmp" -I "$tmp" "$tmp/t.proto"; echo "small exit=$?"
+                "$exe" --cpp_out ":$tmp" -I "$tmp" "$tmp/t.proto"; echo "small colon exit=$?"
+              )
+              bat="$tmp/run.bat"
+              printf '@echo off\r\ncd /D "%s"\r\n"%s" --cpp_out :%s -I %s %s\r\necho cmd exit=%%ERRORLEVEL%%\r\n' \
+                "$(cygpath -w "$dnn_dir")" "$(cygpath -w "$exe")" "$out" "$inc" "$proto" > "$bat"
+              cmd //c "$(cygpath -w "$bat")"
+            done
+            for arch in win64 win32; do
+              zip="$tmp/protoc-36.2-$arch.zip"
+              curl -fsSL --retry 3 --max-time 120 -o "$zip" \
+                "https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protoc-36.2-$arch.zip"
+              if [ -s "$zip" ]; then
+                unzip -q -o "$zip" -d "$tmp/protoc-$arch"
+                off="$tmp/protoc-$arch/bin/protoc.exe"
+                echo "=== official $arch protoc: $off"
+                "$off" --version; echo "official version exit=$?"
+                (cd "$dnn_dir" && "$off" --cpp_out ":$out" -I "$inc" "$proto"; echo "official exact exit=$?")
+                (cd "$dnn_dir" && "$off" --cpp_out="$tmp" -I "$tmp" "$tmp/t.proto"; echo "official small exit=$?")
+              else
+                echo "official $arch download failed"
+              fi
+            done
+          fi
+
+  ubuntu-clang-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: branch@master
+          actions-cache-folder: '.xmake-cache'
+          actions-cache-key: 'test-opencv5-targeted-ubuntu-clang'
+
+      - name: Installation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev p7zip
+
+      - name: Clang Toolchain Installation
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23 all
+
+      - name: Tests
+        run: |
+          xmake l ./scripts/test.lua -vD --toolchain=clang-23 -f 'toolchains="clang-23",runtimes="c++_shared"' -k static opencv
 
   android-r22:
     runs-on: ubuntu-24.04
