@@ -111,6 +111,25 @@ jobs:
         run: |
           xmake l ./scripts/test.lua -vD -p mingw -a i386 -k shared opencv
 
+      - name: Diagnose protoc
+        if: always()
+        shell: msys2 {0}
+        run: |
+          set +e
+          echo "PATH=$PATH"
+          if [ -n "$LOCALAPPDATA" ]; then
+            base="$(cygpath -u "$LOCALAPPDATA")/.xmake/packages/p/protobuf-cpp"
+          else
+            base="/c/Users/runneradmin/AppData/Local/.xmake/packages/p/protobuf-cpp"
+          fi
+          find "$base" -name protoc.exe -print 2>/dev/null | while read -r exe; do
+            echo "=== $exe"
+            objdump -p "$exe" | grep 'DLL Name' || true
+            "$exe" --version; echo "exit=$?"
+            ldd "$exe" | head -20 || true
+          done
+          ls -l /mingw32/bin/libgcc* /mingw32/bin/libstdc++* /mingw32/bin/libwinpthread* 2>&1
+
   android-r22:
     runs-on: ubuntu-24.04
     steps:

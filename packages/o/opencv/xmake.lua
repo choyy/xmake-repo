@@ -196,7 +196,8 @@ package("opencv")
             end
         end
         if package:config("freetype") or (package:version():ge("5.0") and not package:config("bundled")) then
-            package:add("deps", "harfbuzz")
+            -- OpenCV only uses the core/raster API, skip harfbuzz's freetype link dependency
+            package:add("deps", "harfbuzz", {configs = {freetype = false}})
         end
         if not package:config("bundled") then
             package:add("deps", "zlib")

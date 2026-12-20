@@ -76,6 +76,10 @@ package("harfbuzz")
 
     on_install(function (package)
         local configs = {"-Dtests=disabled", "-Ddocs=disabled", "-Dbenchmark=disabled", "-Dcairo=disabled"}
+        if package:is_plat("android") then
+            -- xmake's NDK toolchain links with -nostdlib++, the C++ utilities fail without a libc++ runtime
+            table.insert(configs, "-Dutilities=disabled")
+        end
         if package:is_plat("macosx") then
             table.insert(configs, "-Dcoretext=enabled")
         elseif package:is_plat("iphoneos") or package:is_plat("wasm") then
