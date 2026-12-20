@@ -224,7 +224,7 @@ package("protobuf-cpp")
         if package:is_cross() then
             os.tryrm(package:installdir("bin/*.exe"))
         else
-            os.trycp("build/Release/protoc.exe", package:installdir("bin"))
+            os.trycp(path.join("build", package:is_debug() and "Debug" or "Release", "protoc.exe"), package:installdir("bin"))
         end
     end)
 

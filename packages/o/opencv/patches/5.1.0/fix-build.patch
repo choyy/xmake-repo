@@ -37,7 +37,7 @@ index 04d05c4..b8a31fb 100644
  
  # unset(libavif_VERSION) # For debugging: uncomment to test fallback version extraction when find_package(libavif) cannot find libavif
 diff --git a/cmake/OpenCVFindHarfBuzz.cmake b/cmake/OpenCVFindHarfBuzz.cmake
-index a632c72..cc4041b 100644
+index a632c72..af0cd26 100644
 --- a/cmake/OpenCVFindHarfBuzz.cmake
 +++ b/cmake/OpenCVFindHarfBuzz.cmake
 @@ -10,6 +10,25 @@
@@ -90,7 +90,18 @@ index a632c72..cc4041b 100644
        # Verify the header and symbols actually compile and link with the chosen
        # libraries; otherwise fall back to the bundled copy.
        # Reference every hb_raster_* entry point used by
-@@ -73,6 +101,9 @@ if(WITH_HARFBUZZ)
+@@ -66,13 +94,19 @@ if(WITH_HARFBUZZ)
+             (void(*)())&hb_raster_image_get_buffer,
+           };
+           return fns[0] ? 0 : 1;
+-        }" HARFBUZZ_HAS_RASTER)
++        }" HARFBUZZ_HAS_RASTER OUTPUT_VARIABLE _hb_probe_output)
+       unset(CMAKE_REQUIRED_INCLUDES)
+       unset(CMAKE_REQUIRED_LIBRARIES)
+ 
++      if(NOT HARFBUZZ_HAS_RASTER)
++        message(STATUS "HarfBuzz probe output:\n${_hb_probe_output}")
++      endif()
        if(HARFBUZZ_HAS_RASTER)
          set(HARFBUZZ_INCLUDE_DIR "${_hb_inc}" CACHE INTERNAL "")
          set(HARFBUZZ_LIBRARIES "${_hb_libs}" CACHE INTERNAL "")

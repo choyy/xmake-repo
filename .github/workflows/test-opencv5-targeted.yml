@@ -257,18 +257,3 @@ jobs:
           ANDROID_NDK_HOME: ""
         run: |
           xrepo env -y -b "ndk 22" xmake l ./scripts/test.lua -vD -p android -a arm64-v8a --ndk_sdkver=21 opencv
-
-      - name: Diagnose HarfBuzz probe
-        if: always()
-        run: |
-          set +e
-          bd=$(find "$HOME/.xmake/cache/packages" -type d -path '*/opencv/5.1.0/source/bd' | head -1)
-          echo "bd=$bd"
-          if [ -n "$bd" ]; then
-            for f in "$bd/CMakeFiles/CMakeError.log" "$bd/CMakeFiles/CMakeConfigureLog.yaml"; do
-              if [ -f "$f" ]; then
-                echo "=== $f"
-                grep -n -A160 -B5 'HARFBUZZ_HAS_RASTER' "$f" | tail -220
-              fi
-            done
-          fi

@@ -22,7 +22,7 @@ package("opencv")
     add_versions("4.2.0",  "9ccb2192d7e8c03c58fee07051364d94ed7599363f3b0dce1c5e6cc11c1bb0ec")
     add_versions("3.4.9",  "b7ea364de7273cfb3b771a0d9c111b8b8dfb42ff2bcd2d84681902fb8f49892a")
 
-    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "7e9b41f3919d2f73330b1902e2e34fbdd5565019590739b8f96a3ec17067a4bb")
+    add_patches(">=5.1",        "patches/5.1.0/fix-build.patch",              "9ce5f4503d2d3652fb5562e7c2febcbc4e5b8d3e76b6d7746e93a3a4cc88078f")
     add_patches(">=4.13",       "patches/4.13.0/use-xrepo-flatbuffers.patch", "1fa4d7d0a565d07e73f767f6106dfc5fc521142732be3ed5ec98b181d0b5fad1")
     add_patches(">=4.11",       "patches/4.11.0/fix-webp-link-deps.patch",    "564f1f04c1a3981fd8aa8b6ca97ed9eb7dad5a7c660d938bf877b9989a345912")
     add_patches(">=4.8",        "patches/4.8.0/use-xmake-pkgconfig.patch",    "7668b89d51a3c0bf2cc90e4549eaa27a04321eece806fa912e532fb213dc36be")
@@ -166,7 +166,11 @@ package("opencv")
                 end
                 if package:config("protobuf") then
                     local host_protobuf = package:version():ge("4.11") and "protobuf-cpp~host" or "protobuf-cpp~host <4.0"
-                    package:add("deps", host_protobuf, {host = true, private = true, kind = "binary", configs = table.join(host_configs, {tools = true})})
+                    local host_protobuf_configs = table.join(host_configs, {tools = true})
+                    if is_host("i386") and is_subhost("msys") then
+                        host_protobuf_configs.debug = true
+                    end
+                    package:add("deps", host_protobuf, {host = true, private = true, kind = "binary", configs = host_protobuf_configs})
                 end
             end
         end
@@ -290,8 +294,8 @@ package("opencv")
                     zlib_lib = path.join(zlib:installdir("lib"), "libz.a")
                 end
                 if os.isfile(zlib_lib) then
-                    table.insert(configs, "-DZLIB_LIBRARY=" .. zlib_lib)
-                    table.insert(configs, "-DZLIB_INCLUDE_DIR=" .. zlib:installdir("include"))
+                    table.insert(configs, "-DZLIB_LIBRARY=" .. path.unix(zlib_lib))
+                    table.insert(configs, "-DZLIB_INCLUDE_DIR=" .. path.unix(zlib:installdir("include")))
                 end
             end
             if package:config("protobuf") then
