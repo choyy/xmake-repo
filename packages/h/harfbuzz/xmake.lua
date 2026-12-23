@@ -120,14 +120,6 @@ package("harfbuzz")
             envs.CMAKE_PREFIX_PATH  = path.joinenv(CMAKE_PREFIX_PATH)
         end
 
-        -- pkg-config on MSYS2 only accepts Cygwin paths and ':' separators.
-        if package:is_plat("windows", "mingw") and is_subhost("msys") then
-            local PKG_CONFIG_PATH = {}
-            for _, pkgconfig in ipairs(path.splitenv(envs.PKG_CONFIG_PATH or "")) do
-                table.insert(PKG_CONFIG_PATH, path.cygwin(pkgconfig))
-            end
-            envs.PKG_CONFIG_PATH = path.joinenv(PKG_CONFIG_PATH, ":")
-        end
         opt.envs = envs
         import("package.tools.meson").install(package, configs, opt)
     end)
