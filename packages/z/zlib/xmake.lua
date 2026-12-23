@@ -40,14 +40,14 @@ package("zlib")
     end)
 
     on_install(function (package)
-        io.writefile("xmake.lua", [[
+        local version = package:version() and package:version():shortstr() or "0.0.0"
+        io.writefile("xmake.lua", ([[
             includes("@builtin/check")
-            add_rules("mode.debug", "mode.release")
-            target("zlib")
+            set_version("%s")
+            add_rules("mode.debug", "mode.release", "utils.install.cmake_importfiles")
+            target("ZLIB")
                 set_kind("$(kind)")
-                if not is_plat("windows") then
-                    set_basename("z")
-                end
+                set_basename(is_plat("windows") and "zlib" or "z")
                 add_files("adler32.c")
                 add_files("compress.c")
                 add_files("crc32.c")
@@ -79,7 +79,7 @@ package("zlib")
                     add_defines("ZEXPORT=__attribute__((visibility(\"default\")))")
                     add_defines("_LARGEFILE64_SOURCE=1")
                 end
-        ]])
+        ]]):format(version))
         import("package.tools.xmake").install(package)
 
         if package:config("shared") and package:is_plat("windows") then
@@ -93,4 +93,7 @@ package("zlib")
 
     on_test(function (package)
         assert(package:has_cfuncs("inflate", {includes = "zlib.h"}))
+        if package.check_importfiles then
+            package:check_importfiles("cmake::ZLIB", {configs = {link_libraries = "ZLIB::ZLIB"}})
+        end
     end)
