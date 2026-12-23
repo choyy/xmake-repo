@@ -275,17 +275,7 @@ package("opencv")
             end
             local zlib = package:dep("zlib")
             if zlib and not zlib:is_system() then
-                local fetchinfo = zlib:fetch({external = false})
-                if fetchinfo then
-                    local includedirs = fetchinfo.includedirs or fetchinfo.sysincludedirs
-                    if includedirs and #includedirs > 0 then
-                        table.insert(configs, "-DZLIB_INCLUDE_DIR=" .. path.unix(table.concat(includedirs, " ")))
-                    end
-                    local libfiles = fetchinfo.libfiles
-                    if libfiles then
-                        table.insert(configs, "-DZLIB_LIBRARY=" .. path.unix(table.concat(libfiles, " ")))
-                    end
-                end
+                table.insert(configs, "-DZLIB_ROOT=" .. path.unix(zlib:installdir()))
             end
             if package:config("protobuf") then
                 table.insert(configs, "-DBUILD_PROTOBUF=OFF")
