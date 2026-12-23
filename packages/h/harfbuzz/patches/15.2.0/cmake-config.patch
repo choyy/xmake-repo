@@ -1,0 +1,181 @@
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -1217,6 +1217,17 @@
+ cmake_config.set('PACKAGE_INCLUDE_INSTALL_DIR', '${PACKAGE_PREFIX_DIR}/@0@/@1@'.format(cmake_install_includedir, meson.project_name()))
+ cmake_config.set('HARFBUZZ_VERSION', meson.project_version())
+ cmake_config.set('HB_HAVE_GOBJECT', have_gobject ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_FREETYPE', conf.get('HAVE_FREETYPE', 0) == 1 ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_GLIB', conf.get('HAVE_GLIB', 0) == 1 ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_ICU', have_icu and not have_icu_builtin ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_ICU_BUILTIN', have_icu_builtin ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_RASTER', not get_option('raster').disabled() ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_VECTOR', not get_option('vector').disabled() ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_GPU', not get_option('gpu').disabled() ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_SUBSET', not get_option('subset').disabled() ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_PNG', conf.get('HAVE_PNG', 0) == 1 ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_ZLIB', conf.get('HAVE_ZLIB', 0) == 1 ? 'YES' : 'NO')
++cmake_config.set('HB_HAVE_CORETEXT', conf.get('HAVE_CORETEXT', 0) == 1 ? 'YES' : 'NO')
+ cmake_config.set('HB_LIBRARY_TYPE', get_option('default_library') == 'static' ? 'STATIC' : 'SHARED')
+ cmake_config.set('HB_HAS_IMPORT_LIBRARY', 'NO')
+ cmake_config.set('HB_IMPLIB_PREFIX', '')
+--- a/src/harfbuzz-config.cmake.in
++++ b/src/harfbuzz-config.cmake.in
+@@ -1,4 +1,5 @@
+ @PACKAGE_INIT@
++get_filename_component(PACKAGE_PREFIX_DIR "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+ 
+ set_and_check(HARFBUZZ_INCLUDE_DIR "@PACKAGE_INCLUDE_INSTALL_DIR@")
+ 
+@@ -13,25 +14,40 @@
+   endif ()
+ endfunction()
+ 
++function(_harfbuzz_link_pkgconfig target prefix)
++  target_include_directories("${target}" INTERFACE ${${prefix}_INCLUDE_DIRS})
++  if ("@HB_LIBRARY_TYPE@" STREQUAL "STATIC")
++    target_link_directories("${target}" INTERFACE ${${prefix}_STATIC_LIBRARY_DIRS})
++    target_link_libraries("${target}" INTERFACE ${${prefix}_STATIC_LIBRARIES} ${${prefix}_STATIC_LDFLAGS_OTHER})
++  else()
++    target_link_directories("${target}" INTERFACE ${${prefix}_LIBRARY_DIRS})
++    target_link_libraries("${target}" INTERFACE ${${prefix}_LIBRARIES} ${${prefix}_LDFLAGS_OTHER})
++  endif()
++  target_compile_options("${target}" INTERFACE ${${prefix}_CFLAGS_OTHER})
++endfunction()
++
+ # Add the libraries.
+ add_library(harfbuzz::harfbuzz @HB_LIBRARY_TYPE@ IMPORTED)
+ set_target_properties(harfbuzz::harfbuzz PROPERTIES
+   INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@")
+ _harfbuzz_set_imported_library(harfbuzz::harfbuzz harfbuzz)
+ 
+-add_library(harfbuzz::icu @HB_LIBRARY_TYPE@ IMPORTED)
+-set_target_properties(harfbuzz::icu PROPERTIES
+-  INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
+-  INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
+-_harfbuzz_set_imported_library(harfbuzz::icu harfbuzz-icu)
+-
+-add_library(harfbuzz::subset @HB_LIBRARY_TYPE@ IMPORTED)
+-set_target_properties(harfbuzz::subset PROPERTIES
+-  INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
+-  INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
+-_harfbuzz_set_imported_library(harfbuzz::subset harfbuzz-subset)
++if (@HB_HAVE_ICU@)
++  add_library(harfbuzz::icu @HB_LIBRARY_TYPE@ IMPORTED)
++  set_target_properties(harfbuzz::icu PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
++    INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
++  _harfbuzz_set_imported_library(harfbuzz::icu harfbuzz-icu)
++endif ()
++
++if (@HB_HAVE_SUBSET@)
++  add_library(harfbuzz::subset @HB_LIBRARY_TYPE@ IMPORTED)
++  set_target_properties(harfbuzz::subset PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
++    INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
++  _harfbuzz_set_imported_library(harfbuzz::subset harfbuzz-subset)
++endif ()
+ 
+-# Only add the gobject library if it was built.
+ if (@HB_HAVE_GOBJECT@)
+   add_library(harfbuzz::gobject @HB_LIBRARY_TYPE@ IMPORTED)
+   set_target_properties(harfbuzz::gobject PROPERTIES
+@@ -40,4 +56,99 @@
+   _harfbuzz_set_imported_library(harfbuzz::gobject harfbuzz-gobject)
+ endif ()
+ 
++if (@HB_HAVE_RASTER@)
++  add_library(harfbuzz::raster @HB_LIBRARY_TYPE@ IMPORTED)
++  set_target_properties(harfbuzz::raster PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
++    INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
++  _harfbuzz_set_imported_library(harfbuzz::raster harfbuzz-raster)
++endif ()
++
++if (@HB_HAVE_VECTOR@)
++  add_library(harfbuzz::vector @HB_LIBRARY_TYPE@ IMPORTED)
++  set_target_properties(harfbuzz::vector PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
++    INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
++  _harfbuzz_set_imported_library(harfbuzz::vector harfbuzz-vector)
++endif ()
++
++if (@HB_HAVE_GPU@)
++  add_library(harfbuzz::gpu @HB_LIBRARY_TYPE@ IMPORTED)
++  set_target_properties(harfbuzz::gpu PROPERTIES
++    INTERFACE_INCLUDE_DIRECTORIES "@PACKAGE_INCLUDE_INSTALL_DIR@"
++    INTERFACE_LINK_LIBRARIES "harfbuzz::harfbuzz")
++  _harfbuzz_set_imported_library(harfbuzz::gpu harfbuzz-gpu)
++endif ()
++
++include(CMakeFindDependencyMacro)
++find_dependency(Threads)
++
++if (@HB_HAVE_FREETYPE@)
++  if (NOT TARGET freetype AND NOT TARGET Freetype::Freetype)
++    find_package(freetype CONFIG QUIET)
++    if (NOT TARGET freetype AND NOT TARGET Freetype::Freetype)
++      find_dependency(Freetype)
++    endif ()
++  endif ()
++  if (TARGET freetype)
++    target_link_libraries(harfbuzz::harfbuzz INTERFACE freetype)
++  elseif (TARGET Freetype::Freetype)
++    target_link_libraries(harfbuzz::harfbuzz INTERFACE Freetype::Freetype)
++  endif ()
++endif ()
++
++if (@HB_HAVE_GLIB@)
++  find_package(glib CONFIG QUIET)
++  if (TARGET glib::glib)
++    target_link_libraries(harfbuzz::harfbuzz INTERFACE glib::glib)
++    if (TARGET harfbuzz::gobject)
++      target_link_libraries(harfbuzz::gobject INTERFACE glib::gobject)
++    endif ()
++  else()
++    # Fall back to pkg-config for system GLib installations without a CMake config.
++    find_dependency(PkgConfig)
++    pkg_check_modules(HB_GLIB REQUIRED glib-2.0)
++    pkg_check_modules(HB_GOBJECT REQUIRED gobject-2.0)
++    _harfbuzz_link_pkgconfig(harfbuzz::harfbuzz HB_GLIB)
++    if (TARGET harfbuzz::gobject)
++      _harfbuzz_link_pkgconfig(harfbuzz::gobject HB_GOBJECT)
++    endif ()
++  endif ()
++endif ()
++
++if (@HB_HAVE_ICU@)
++  find_dependency(ICU COMPONENTS uc)
++  target_link_libraries(harfbuzz::icu INTERFACE ICU::uc)
++endif ()
++
++if (@HB_HAVE_ICU_BUILTIN@)
++  find_dependency(ICU COMPONENTS uc)
++  target_link_libraries(harfbuzz::harfbuzz INTERFACE ICU::uc)
++endif ()
++
++if (TARGET Threads::Threads)
++  target_link_libraries(harfbuzz::harfbuzz INTERFACE Threads::Threads)
++endif ()
++if (UNIX)
++  target_link_libraries(harfbuzz::harfbuzz INTERFACE m)
++endif ()
++
++if (@HB_HAVE_CORETEXT@)
++  find_library(_HB_CORETEXT_FRAMEWORK CoreText)
++  find_library(_HB_COREFOUNDATION_FRAMEWORK CoreFoundation)
++  find_library(_HB_COREGRAPHICS_FRAMEWORK CoreGraphics)
++  target_link_libraries(harfbuzz::harfbuzz INTERFACE
++    ${_HB_CORETEXT_FRAMEWORK} ${_HB_COREFOUNDATION_FRAMEWORK} ${_HB_COREGRAPHICS_FRAMEWORK})
++endif ()
++
++if (@HB_HAVE_RASTER@ AND @HB_HAVE_PNG@)
++  find_dependency(PNG)
++  target_link_libraries(harfbuzz::raster INTERFACE PNG::PNG)
++endif ()
++
++if (@HB_HAVE_VECTOR@ AND @HB_HAVE_ZLIB@)
++  find_dependency(ZLIB)
++  target_link_libraries(harfbuzz::vector INTERFACE ZLIB::ZLIB)
++endif ()
++
+ check_required_components(harfbuzz)

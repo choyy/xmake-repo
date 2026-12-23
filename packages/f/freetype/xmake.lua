@@ -123,6 +123,28 @@ package("freetype")
             io.replace(package:installdir("lib/pkgconfig/freetype2.pc"),
                        "%-lfreetype(\r?\n)", "-lfreetyped%1")
         end
+
+        -- Make the exported config self-contained for static consumers.
+        local configfile = package:installdir("lib/cmake/freetype/freetype-config.cmake")
+        if os.isfile(configfile) then
+            local content = io.readfile(configfile)
+            if content and not content:find("_XMAKE_FREETYPE_DEPS", 1, true) then
+                local deps = {
+                    "# xmake: find freetype dependencies",
+                    "include(CMakeFindDependencyMacro)"
+                }
+                if package:config("zlib") then
+                    table.insert(deps, "find_dependency(ZLIB)")
+                end
+                if package:config("bzip2") then
+                    table.insert(deps, "find_dependency(BZip2)")
+                end
+                if package:config("png") then
+                    table.insert(deps, "find_dependency(PNG)")
+                end
+                io.writefile(configfile, table.concat(deps, "\n") .. "\n" .. content)
+            end
+        end
     end)
 
     on_test(function (package)

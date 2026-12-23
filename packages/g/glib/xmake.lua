@@ -150,6 +150,46 @@ package("glib")
                 end
             end
         end
+
+        local system_libs = {}
+        if package:is_plat("windows", "mingw") then
+            system_libs = {"user32", "shell32", "ole32", "ws2_32", "shlwapi", "iphlpapi", "dnsapi", "uuid"}
+        elseif package:is_plat("macosx") then
+            system_libs = {"resolv"}
+        elseif package:is_plat("linux", "cross") then
+            system_libs = {"dl", "resolv"}
+        end
+        local config = io.readfile(path.join(os.scriptdir(), "port", "glib-config.cmake"))
+        if config then
+            local pcre2 = package:dep("pcre2") ~= nil
+            local girepository = os.isfile(package:installdir("lib/pkgconfig/girepository-2.0.pc"))
+            local function replace(name, value)
+                config = config:gsub("@" .. name .. "@", value)
+            end
+            replace("GLIB_STATIC", package:config("shared") and "FALSE" or "TRUE")
+            replace("GLIB_SHARED", package:config("shared") and "TRUE" or "FALSE")
+            replace("GLIB_TARGET_TYPE", package:config("shared") and "SHARED" or "STATIC")
+            replace("GLIB_SYSTEM_LIBS", table.concat(system_libs, ";"))
+            replace("GLIB_REQUIRE_ICONV", package:dep("libiconv") and "TRUE" or "FALSE")
+            replace("GLIB_REQUIRE_INTL", package:dep("libintl") and "TRUE" or "FALSE")
+            replace("GLIB_PCRE2", pcre2 and "TRUE" or "FALSE")
+            replace("GLIB_GIREPOSITORY", girepository and "TRUE" or "FALSE")
+            local cmake_dir = package:installdir("lib", "cmake", "glib")
+            os.mkdir(cmake_dir)
+            io.writefile(path.join(cmake_dir, "glib-config.cmake"), config)
+            local version = package:version() and package:version():shortstr() or "0.0.0"
+            io.writefile(path.join(cmake_dir, "glib-config-version.cmake"), [[
+set(PACKAGE_VERSION "]] .. version .. [[")
+if(PACKAGE_VERSION VERSION_LESS PACKAGE_FIND_VERSION)
+    set(PACKAGE_VERSION_COMPATIBLE FALSE)
+else()
+    set(PACKAGE_VERSION_COMPATIBLE TRUE)
+    if(PACKAGE_VERSION VERSION_EQUAL PACKAGE_FIND_VERSION)
+        set(PACKAGE_VERSION_EXACT TRUE)
+    endif()
+endif()
+]])
+        end
     end)
 
     on_test(function (package)

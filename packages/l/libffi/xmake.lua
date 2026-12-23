@@ -50,6 +50,38 @@ package("libffi")
             table.insert(configs, "--enable-debug")
         end
         import("package.tools.autoconf").install(package, configs)
+
+        local config = io.readfile(path.join(os.scriptdir(), "port", "libffi-config.cmake"))
+        if config then
+            local extra_include = ""
+            if package:version() then
+                local versioned = package:installdir("lib", "libffi-" .. package:version_str(), "include")
+                if os.isdir(versioned) then
+                    extra_include = format('list(APPEND _LIBFFI_INCLUDE_DIRS "${PACKAGE_PREFIX_DIR}/lib/libffi-%s/include")', package:version_str())
+                end
+            end
+            local function replace(name, value)
+                config = config:gsub("@" .. name .. "@", value)
+            end
+            replace("LIBFFI_TARGET_TYPE", package:config("shared") and "SHARED" or "STATIC")
+            replace("LIBFFI_SHARED", package:config("shared") and "TRUE" or "FALSE")
+            replace("LIBFFI_EXTRA_INCLUDE", extra_include)
+            local cmake_dir = package:installdir("lib", "cmake", "libffi")
+            os.mkdir(cmake_dir)
+            io.writefile(path.join(cmake_dir, "libffi-config.cmake"), config)
+            local version = package:version() and package:version():shortstr() or "0.0.0"
+            io.writefile(path.join(cmake_dir, "libffi-config-version.cmake"), [[
+set(PACKAGE_VERSION "]] .. version .. [[")
+if(PACKAGE_VERSION VERSION_LESS PACKAGE_FIND_VERSION)
+    set(PACKAGE_VERSION_COMPATIBLE FALSE)
+else()
+    set(PACKAGE_VERSION_COMPATIBLE TRUE)
+    if(PACKAGE_VERSION VERSION_EQUAL PACKAGE_FIND_VERSION)
+        set(PACKAGE_VERSION_EXACT TRUE)
+    endif()
+endif()
+]])
+        end
     end)
 
     on_test(function (package)

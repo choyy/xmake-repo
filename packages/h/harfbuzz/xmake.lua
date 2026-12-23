@@ -33,6 +33,8 @@ package("harfbuzz")
     add_versions("2.9.0", "bf5d5bad69ee44ff1dd08800c58cb433e9b3bf4dad5d7c6f1dec5d1cf0249d04")
     add_versions("2.8.1", "b3f17394c5bccee456172b2b30ddec0bb87e9c5df38b4559a973d14ccd04509d")
 
+    add_patches(">=15.2.0", path.join(os.scriptdir(), "patches", "15.2.0", "cmake-config.patch"), "08bc93e4c0e4ae41a215a241e48c5a72ca90057158651d9d6e06744697753103")
+
     add_configs("icu", {description = "Enable ICU library unicode functions.", default = false, type = "boolean"})
     add_configs("freetype", {description = "Enable freetype interop helpers.", default = true, type = "boolean"})
     add_configs("glib", {description = "Enable glib unicode functions.", default = false, type = "boolean"})
@@ -134,4 +136,26 @@ package("harfbuzz")
 
     on_test(function (package)
         assert(package:has_cfuncs("hb_buffer_add_utf8", {includes = "hb.h"}))
+        local cmake = import("lib.detect.find_tool")("cmake")
+        if package.check_importfiles and not package:is_cross() and cmake then
+            local prefixdirs = {}
+            for _, dep in ipairs(package:librarydeps()) do
+                if not dep:is_system() then
+                    table.insert(prefixdirs, dep:installdir())
+                end
+            end
+            local links = "harfbuzz::harfbuzz"
+            if package:version() and package:version():ge("15.2.0") then
+                links = "harfbuzz::raster;" .. links
+                if package:config("glib") then
+                    links = links .. ";harfbuzz::gobject"
+                end
+                if package:config("icu") then
+                    links = links .. ";harfbuzz::icu"
+                end
+            end
+            local ok, err = package:check_importfiles("cmake::harfbuzz",
+                {configs = {link_libraries = links, prefixdirs = prefixdirs}})
+            assert(ok, err)
+        end
     end)
