@@ -57,6 +57,7 @@ jobs:
       - name: Tests
         shell: msys2 {0}
         run: |
+          export MSYS2_ENV_CONV_EXCL=PKG_CONFIG_LIBDIR
           export PKG_CONFIG_LIBDIR=${{ matrix.prefix }}/lib/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig
           if [ "${{ matrix.arch }}" == "x86_64" ]; then
             xmake l ./scripts/test.lua -vD -p mingw -a x86_64 -k ${{ matrix.kind }} --shallow harfbuzz
