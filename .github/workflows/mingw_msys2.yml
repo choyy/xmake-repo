@@ -38,7 +38,8 @@ jobs:
           pacman -S --noconfirm --needed \
             git base-devel unzip p7zip \
             mingw-w64-${{ matrix.arch }}-toolchain \
-            mingw-w64-${{ matrix.arch }}-zlib
+            mingw-w64-${{ matrix.arch }}-zlib \
+            mingw-w64-${{ matrix.arch }}-ninja
 
       - name: Prepare
         shell: msys2 {0}
